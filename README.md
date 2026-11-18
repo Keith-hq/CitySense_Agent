@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/状态-需求设计阶段-f59e0b?style=for-the-badge" alt="status"/>
   <img src="https://img.shields.io/badge/类型-课程项目-0D9488?style=for-the-badge" alt="type"/>
   <img src="https://img.shields.io/badge/用例数-12-2563EB?style=for-the-badge" alt="usecases"/>
-  <img src="https://img.shields.io/badge/代码-尚未提交-9CA3AF?style=for-the-badge" alt="code"/>
+  <img src="https://img.shields.io/badge/代码-MVP原型-0D9488?style=for-the-badge" alt="code"/>
 </p>
 
 <p>
@@ -30,7 +30,7 @@
 > [!WARNING]
 > **本项目处于课程项目的需求分析与设计阶段。**
 > 本文描述的是依据《软件需求规格说明书（SRS）》定义的**目标系统**，不代表相关功能已经实现。
-> 仓库当前**只有这份 README**，没有源码、依赖清单或部署配置，因此**没有可运行的安装步骤**。
+> 仓库包含 `CitySense_MVP/` 演示原型及其测试、`models/` 中的 PlantUML 模型和项目需求 PDF。原型不代表目标系统已完整实现。
 
 ---
 
@@ -158,10 +158,14 @@ MVP 聚焦「一条真实环境数据链 + 一条模拟资源数据链」，验�
 
 ```
 CitySense_Agent/
-└── README.md      ← 就这一个文件
+├── CitySense_MVP/                  # 可运行原型与测试
+├── models/                         # PlantUML 设计模型
+├── 软件需求规格说明书_CitySense.pdf
+├── 项目构想方案_CitySense .pdf
+└── README.md
 ```
 
-应用源码、依赖清单、部署配置，以及 SRS 中规划的 `models/*.puml` 建模文件都尚未提交。后续实现应以正式 SRS 和经确认的技术设计为准。
+MVP 原型的启动和测试说明见 `CitySense_MVP/README.md`。后续完整实现应以正式 SRS 和经确认的技术设计为准。
 
 ---
 
@@ -175,6 +179,6 @@ CitySense_Agent/
 
 **同济大学 · 软件工程 · 系统分析与设计课程项目**
 
-设计与文档可以先行，代码要等设计定稿。
+仓库当前包含需求设计、MVP 演示原型与模型文件；完整系统仍按路线图推进。
 
 </div>

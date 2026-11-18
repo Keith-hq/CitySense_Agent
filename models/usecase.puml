@@ -1,0 +1,60 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+actor "市民\nCitizen" as C
+actor "城市运营人员\nOperator" as O
+actor "系统管理员\nAdmin" as A
+actor "CitySense Agent\n(智能体)" as AG
+
+rectangle "CitySense Agent 系统" {
+  usecase "UC-01 查询城市状态" as UC1
+  usecase "UC-02 报修/上报 (agent代办)" as UC2
+  usecase "UC-03 接收主动提醒" as UC3
+  usecase "UC-04 请求出行方案" as UC4
+
+  usecase "UC-05 审核处置建议 ★" as UC5
+  usecase "UC-06 监控运营驾驶舱" as UC6
+  usecase "UC-07 处理升级事件" as UC7
+
+  usecase "UC-08 管理适配器/工具" as UC8
+
+  usecase "UC-09 持续监测与异常检测" as UC9
+  usecase "UC-10 跨域调查与根因推理" as UC10
+  usecase "UC-11 生成方案并请求确认 ★" as UC11
+  usecase "UC-12 执行已确认动作" as UC12
+}
+
+C --> UC1
+C --> UC2
+C --> UC3
+C --> UC4
+
+O --> UC5
+O --> UC6
+O --> UC7
+
+A --> UC8
+
+AG --> UC9
+AG --> UC10
+AG --> UC11
+AG --> UC12
+
+UC9 ..> UC10 : <<include>>
+UC10 ..> UC11 : <<include>>
+UC11 ..> UC5 : <<handoff 转人工>>
+UC5 ..> UC12 : <<confirm>>
+UC2 ..> UC12 : <<create WO>>
+UC4 ..> UC1 : <<uses>>
+
+note right of UC5
+  ★ 关键用例：体现 agent
+  输入/工具 + 转人工节点
+end note
+note right of UC11
+  ★ agent 产出处置方案
+  提交运营人员确认
+end note
+@enduml

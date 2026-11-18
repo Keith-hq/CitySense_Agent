@@ -1,0 +1,41 @@
+@startuml
+title CitySense Agent —— 输入/工具 与 转人工节点（作业强制要求）
+
+start
+:用户请求 / 周期触发;
+:LLM 推理 + 规划器;
+
+repeat
+  :调用工具(只读调查);
+  note right
+    工具 Tools:
+    • queryTraffic
+    • queryEnvironment
+    • queryResources
+    • getWeather
+    • queryPermitsEvents
+  end note
+  :收集证据 → 短期记忆;
+repeat while (证据充分?) is (否) not (是)
+
+:根因假设 + 处置方案;
+
+if (动作影响物理世界 / 对外发布?) then (是)
+  #FFD700:转人工 HUMAN APPROVAL;
+  if (运营人员批准?) then (批准)
+    :执行受控动作;
+    note right
+      • createWorkOrder
+      • notifyCitizen
+      • runSignalSim (模拟)
+    end note
+  else (驳回/修改)
+    :记录反馈 → agent 自学习;
+  endif
+else (否, 仅分析/模拟)
+  :agent 自主完成(生成/模拟);
+endif
+
+:闭环 / 回访市民;
+stop
+@enduml

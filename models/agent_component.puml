@@ -1,0 +1,46 @@
+@startuml
+title CitySense Agent —— 组件与工具架构
+
+package "接入层" {
+  [API 网关 / 鉴权]
+}
+
+package "Agent 核心" {
+  [LLM 推理引擎]
+  [规划器 Planner]
+  [短期记忆 (事件上下文)]
+  [长期记忆 / RAG 知识库]
+  [工具注册表 Tool Registry]
+  [护栏与人工确认网关 HITL]
+}
+
+package "工具 Tools (受控函数)" {
+  [queryTraffic]
+  [queryEnvironment]
+  [queryResources]
+  [getWeather]
+  [queryPermitsEvents]
+  [createWorkOrder]
+  [notifyCitizen]
+  [runSignalSim]
+}
+
+package "数据层" {
+  [RealApiAdapter\n高德/和风/PM25.in]
+  [MockAdapter\n停车/环卫/照明 模拟]
+  [时序数据库 + 缓存\nInfluxDB/Redis]
+}
+
+[API 网关 / 鉴权] --> [LLM 推理引擎]
+[LLM 推理引擎] --> [规划器 Planner]
+[规划器 Planner] --> [工具注册表 Tool Registry]
+[工具注册表 Tool Registry] --> 工具 Tools
+[LLM 推理引擎] --> [短期记忆 (事件上下文)]
+[LLM 推理引擎] --> [长期记忆 / RAG 知识库]
+[护栏与人工确认网关 HITL] --> [createWorkOrder]
+[护栏与人工确认网关 HITL] --> [notifyCitizen]
+[护栏与人工确认网关 HITL] --> [runSignalSim]
+工具 Tools --> [RealApiAdapter]
+工具 Tools --> [MockAdapter]
+工具 Tools --> [时序数据库 + 缓存]
+@enduml

@@ -1,0 +1,29 @@
+@startuml
+title 跨域事件响应 —— 主要业务流程 (Activity / BPMN)
+
+|运营中心|
+start
+:数据源适配器汇聚\n交通/环境/资源观测;
+|CitySense Agent|
+:UC-09 持续监测\n异常检测;
+if (发现异常?) then (是)
+  :UC-10 跨域调查\n根因推理;
+  :UC-11 生成处置方案;
+  |运营人员|
+  #FFD700:转人工 —— 审核处置建议 (UC-05);
+  if (批准?) then (批准)
+    |CitySense Agent|
+    :UC-12 执行受控动作\n(建单/提醒/模拟);
+    |市政部门|
+    :现场处置;
+    |CitySense Agent|
+    :状态跟踪 + 回访市民 (UC-03);
+  else (驳回/升级)
+    :人工接管协调 (UC-07);
+  endif
+else (否)
+  :写入指标缓存;
+endif
+:闭环;
+stop
+@enduml
