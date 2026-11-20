@@ -1,0 +1,59 @@
+@startuml
+title CitySense Part II — 区域试点部署候选与边界（待 PoC 验证）
+left to right direction
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam componentStyle rectangle
+actor "市民 / 运营人员 / 管理员" as User
+node "用户设备" as Device {
+  artifact "浏览器\nReact + TypeScript Web" as Browser
+}
+node "区域试点 VM（单故障域）\n候选：4 vCPU / 8 GB RAM / 80 GB SSD" as Host {
+  node "公网入口容器" as EdgeNode {
+    component "Caddy\nHTTPS / 静态文件" as Caddy
+  }
+  node "私有容器网络：不暴露数据库端口" as Private {
+    component "FastAPI API\n查询 / 报修 / 审批" as API
+    component "Worker 独立进程\n采集 / 调查 / 执行 / 回执核对" as Worker
+    database "PostgreSQL\n业务数据 / 观测 / 审计 / Job" as PG
+  }
+  storage "持久卷\n数据、WAL、受限日志" as Volume
+}
+cloud "授权外部服务（出站）" as External {
+  component "公共数据 API\n来源/配额待接入核实" as PublicAPI
+  component "LLM 服务\n仅脱敏调查上下文" as LLM
+  component "市政动作模拟服务\n工单 / 通知 / 信号模拟" as Sim
+}
+storage "异机或对象存储\n加密备份；权限独立" as Backup
+
+User --> Browser
+Browser --> Caddy : HTTPS 443
+Caddy --> API : 内网 HTTP
+API --> PG : 内网 SQL；角色/辖区校验
+Worker --> PG : SQL；短事务 Job 租约
+PG --> Volume : 持久化
+Worker --> PublicAPI : HTTPS；超时/限额/退避
+Worker --> LLM : HTTPS；密钥仅服务端
+Worker --> Sim : HTTPS；批准版本 + 幂等键
+PG --> Backup : 每日加密备份；定期恢复演练
+
+note bottom of Host
+  范围假设：100 逻辑观测点 × 3 指标，每 5 分钟采样。
+  读请求正常 5 QPS、10 倍突发 50 QPS；不等于全国城市规模。
+  30 天估算：观测 3.98 GB + 事件 0.66 GB + 审计 1.84 GB
+  + 日志 1.40 GB = 7.888064 GB，合计四舍五入 7.89 GB；
+  不含 OS、WAL、备份和余量。
+  CPU/RAM/磁盘为压测起始配置，不是算术推导出的性能保证。
+  API/Worker 可独立限流与重启，但同一主机仍共享故障域。
+end note
+note bottom of Backup
+  RPO 24 小时 / RTO 4 小时是试点恢复目标，尚未实测。
+  备份不是高可用；单机或数据库停机时服务中断。
+  若要求持续服务或更小 RPO，需另行设计复制与故障切换。
+end note
+note bottom of External
+  无真实物理控制连接；模拟回执明确标为 MOCK。
+  供应商 API 额度、数据覆盖、模型延迟和费用须独立验证。
+  外部不可用时返回有时效标识的部分数据，调查转人工。
+end note
+@enduml

@@ -1,0 +1,140 @@
+@startuml
+title CitySense Part II — Domain and Persistence Model (proposal)
+left to right direction
+hide empty members
+skinparam defaultFontName "Microsoft YaHei"
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+class "User" as User {
+  userId: UUID
+  role: Citizen | Operator | Admin
+  allowedRegions: Set<RegionId>
+  +canAccess(regionId, ownerId)
+}
+class "Observation" as Observation {
+  observationId: UUID
+  locationId, metric, value, unit
+  observedAt, receivedAt: Timestamp
+  sourceId, sourceMode: REAL | MOCK
+  qualityFlag, payloadHash
+}
+class "Source" as Source {
+  sourceId, name, mode: REAL | MOCK
+  updateInterval, freshnessThreshold
+  enabled, quotaPolicy
+}
+class "Region" as Region {
+  regionId, name
+  boundaryReference
+}
+class "CitizenReport" as Report {
+  reportId: UUID
+  reporterId, regionId, location
+  description, category, createdAt
+  submitIdempotencyKey: UniqueString
+  trackingTokenHash
+  status: SUBMITTED | ACCEPTED | IN_PROGRESS | AWAITING_CONFIRMATION | CLOSED | REJECTED | WITHDRAWN
+}
+class "WorkOrder" as WorkOrder {
+  workOrderId: UUID
+  sourceMode: MOCK
+  externalReference, ownerRegionId
+  status, createdAt, closedAt
+}
+class "Incident" as Incident {
+  incidentId: UUID
+  regionId, locationId, category
+  reporterId: UUID [0..1]
+  state: OPEN | INVESTIGATING | REVIEW | CLOSED
+  +deduplicate(location, category, window)
+}
+class "Evidence" as Evidence {
+  evidenceId: UUID
+  snapshotHash, sourceId, sourceMode
+  observedAt, capturedAt: Timestamp
+  qualityFlag, relevanceReason
+  +isFresh(now)
+}
+class "ResponsePlan" as Plan {
+  planId: UUID
+  version: Integer
+  actions, evidenceDigest, planHash
+  createdAt, expiresAt: Timestamp
+  state: DRAFT | PENDING | APPROVED | INVALID | REJECTED
+  +newVersion(changedActionsOrEvidence)
+}
+class "Approval" as Approval {
+  approvalId: UUID
+  planVersion, approvedPlanHash
+  decision: APPROVE | REJECT
+  actorId, decidedAt, reason
+}
+class "ActionExecution" as Action {
+  executionId: UUID
+  actionIndex, planVersion, planHash
+  idempotencyKey: UniqueString
+  state: QUEUED | DISPATCHING | SUCCEEDED | FAILED | UNKNOWN | NEEDS_REVIEW
+  externalReference, lastError
+  +reconcileBeforeRetry()
+}
+class "Job" as Job {
+  jobId: UUID
+  kind: COLLECT | INVESTIGATE | EXECUTE | RECONCILE | REPORT
+  state: READY | LEASED | DONE | FAILED
+  leaseToken, leaseUntil, attempts
+  +claimInShortTransaction()
+}
+class "AuditRecord" as Audit {
+  auditId: UUID
+  actorId, role, occurredAt
+  entityId, eventType, correlationId
+  beforeHash, afterHash, outcome
+}
+class "ToolDefinition" as Tool {
+  toolName, schemaVersion
+  inputSchema, outputSchema
+  permission: READ | APPROVAL_REQUIRED
+  timeout, allowedSourceModes
+  +validateInputsAndScope()
+}
+
+User "1" -- "0..*" Report : citizen owns
+Report "0..*" --> "0..1" Incident : deduplicated into
+Report "0..1" -- "0..1" WorkOrder : 可选报修来源
+Region "1" -- "0..*" Observation : 所属辖区
+Source "1" -- "0..*" Observation : 数据来源
+Region "1" -- "0..*" Incident : 运营辖区
+Region "1" -- "0..*" Report : 上报辖区
+Incident "1" o-- "0..*" Evidence : 调查快照
+Observation "0..1" -- "0..*" Evidence : 可选观测依据
+Incident "1" o-- "0..*" Plan : 不可变提案及版本
+Plan "0..*" --> "1..*" Evidence : 固定证据引用
+Plan "1" -- "0..1" Approval : 精确版本/哈希的终态决定
+User "1" -- "0..*" Approval : 运营人员签署
+Plan "1" o-- "0..*" Action : 提议动作
+Action "0..*" --> "1" Tool : 仅允许注册操作
+Action "0..1" --> "0..1" WorkOrder : 可选模拟创建
+Incident "0..1" -- "0..*" Job : 事件关联任务
+Report "0..1" -- "0..*" Job : 报修关联任务
+Job "0..*" --> "0..1" Action : 执行动作或核对
+User "0..1" -- "0..*" Audit : 系统任务可无用户
+Incident "0..1" -- "0..*" Audit : 通过 correlationId 关联
+
+note bottom of Plan
+  不变量：审批绑定方案版本与 planHash。
+  动作或证据集变化须生成新版本并重新审批；审批有效期候选为 10 分钟。
+  每个不可变版本最多一个终态决定，不覆盖既有决定。
+end note
+note bottom of Action
+  唯一键：planId + version + actionIndex。
+  外部适配器使用稳定幂等键；UNKNOWN 不等于 FAILED。
+  任务至少一次投递不代表外部副作用恰好一次。
+end note
+note bottom of Job
+  领取任务和更新租约均使用短事务；外部调用期间不持行锁。
+  Worker 写入权威结果前必须复验 leaseToken。
+  仅持久化有界事件上下文，不保存无界对话记忆。
+end note
+@enduml

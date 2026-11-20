@@ -1,0 +1,77 @@
+@startuml
+title CitySense Part II — 从用户任务出发的系统级逻辑架构（设计提案）
+left to right direction
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+actor "市民\n查状态 / 报修 / 跟踪" as Citizen
+actor "运营人员\n审证据 / 决策 / 接管" as Operator
+actor "管理员\n数据源 / 权限 / 限额" as Admin
+component "Web 界面\n按任务与角色组织" as Web
+
+rectangle "CitySense 系统边界" {
+  package "同步 API：模块化单体" {
+    component "身份与访问控制\n角色 + 辖区 + 市民数据归属" as Access
+    component "查询与报修服务\n读取有效观测；创建/跟踪上报" as Query
+    component "事件与审批服务\n版本 / 证据有效期 / 人工决策" as Review
+    component "配置与策略服务\n工具白名单 / 配额 / 规则版本" as Config
+  }
+  package "后台 Worker：独立运行进程" {
+    component "采集与规则检测\n定时归一化 / 去重 / 异常触发" as Collector
+    component "有边界的调查 Agent\n规划只读工具；输出假设与证据" as Agent
+    component "工具注册与校验\nschema / 范围 / 超时 / 次数" as Registry
+    component "调查结果验证与持久化\n证据引用 / schema / 权限 / 版本" as Validate
+    component "受控动作执行器\n复核批准版本 / 幂等 / 未知回执" as Executor
+  }
+  package "替换边界" {
+    component "数据适配器\nReal / Mock 标识 + 统一数据契约" as Adapter
+    component "动作适配器\n本阶段仅模拟服务" as ActionAdapter
+  }
+  database "PostgreSQL\n观测 / 事件 / 证据 / 方案 / 审批\n动作 / 审计 / 任务 / 规则" as DB
+}
+cloud "公共城市数据 API" as Sources
+cloud "外部 LLM 服务" as LLM
+cloud "工单 / 通知 / 信号模拟" as Sim
+
+Citizen --> Web
+Operator --> Web
+Admin --> Web
+Web --> Access : HTTPS 请求
+Access --> Query : 已校验身份与范围
+Access --> Review : 已校验角色与辖区
+Access --> Config : 管理权限
+Query --> DB : 同步读 / 持久化上报
+Review --> DB : 审批 + 审计 + Job 原子提交
+Config --> DB : 版本化配置；不自动训练
+Collector --> Adapter : 拉取与归一化
+Adapter --> Sources : 授权只读 HTTPS
+Adapter --> DB : 观测及来源时间
+Collector --> DB : 规则命中后创建调查 Job
+Validate --> DB : 读持久化上下文；唯一写入证据与方案
+Validate --> Agent : 最小化事件上下文 + 只读工具白名单
+Agent --> Validate : 候选结构化假设与方案；无数据库凭据
+Agent --> LLM : 脱敏上下文；受限规划
+Agent --> Registry : 只读调查请求
+Registry --> Adapter : 参数与权限检查后调用
+Executor --> DB : 领取执行 Job；复核版本与有效性
+Executor --> ActionAdapter : 获批动作 + 幂等键
+ActionAdapter --> Sim : 模拟执行与回执核对
+
+note bottom of Query
+  常规查询读取已归一化观测，不等待 LLM。
+  来源、时间、REAL/MOCK 和过期状态均向用户可见。
+end note
+note bottom of Agent
+  LLM 仅用于需要多源调查的事件，不能授予权限或直接执行动作。
+  候选边界：2 次 LLM、6 次只读工具、运行 30 秒；
+  排队超过 30 秒、证据不足或预算耗尽，返回状态并转人工。
+  检索先用小型版本化处置知识表；专用向量库暂缓。
+  Agent 无数据库/动作凭据；由验证模块决定是否形成待审业务记录。
+end note
+note bottom of DB
+  逻辑模块不等于微服务。先用一个数据库保存一致性关键记录。
+  Job 至少一次领取；短事务租约，不跨外部调用持有数据库锁。
+  需要更复杂的队列/时序存储时，由积压和压测证据触发拆分。
+end note
+@enduml

@@ -1,0 +1,88 @@
+@startuml
+title CitySense Part II — UC-05/UC-12 审批与受控执行时序（设计提案）
+hide footbox
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+autonumber
+actor "运营人员" as Operator
+boundary "审核界面" as UI
+control "API / 审批服务" as API
+database "PostgreSQL" as DB
+control "Worker / 执行器" as Worker
+control "受控动作适配器" as Adapter
+participant "外部模拟服务" as Simulator
+
+note over API,DB
+  前置：调查产生固定证据快照与待审方案。
+  调查边界：最多 2 次 LLM、6 次只读工具；
+  运行预算 30 秒、排队预算 30 秒，超界转人工。
+end note
+Operator -> UI : 查看证据、措施、版本和有效期
+UI -> API : GET /plans/{id}
+API -> DB : 按角色与辖区读取方案和证据
+DB --> API : planVersion + planHash + evidenceDigest
+API --> UI : 待审快照及来源/时效；同步显示最新值与变化
+Operator -> UI : 批准该版本（或驳回 / 修改）
+UI -> API : approve(planId, version, planHash)
+API -> DB : BEGIN；锁定方案；检查运营角色/辖区、\n版本/哈希、未过期、证据有效性
+alt 无权限 / 已过期 / 版本变化 / 快照过期 / 质量撤销 / 实质变化
+  DB --> API : 检查不通过；ROLLBACK
+  API --> UI : 403 或 409；重新查看/调查，不创建执行任务
+else 检查通过
+  API -> DB : 同一事务写 Approval + Audit，\n方案置 APPROVED；创建唯一 Action + Job；COMMIT
+  API --> UI : 202 执行已排队；返回执行记录号
+end
+
+opt 存在执行任务
+  Worker -> DB : 短事务领取 READY Job\nFOR UPDATE SKIP LOCKED；写 leaseToken/leaseUntil；COMMIT
+  DB --> Worker : 任务与租约令牌
+  Worker -> DB : 复核批准版本、证据快照新鲜度/质量撤销/实质变化阈值、\n动作权限与未执行状态；短事务原子置 DISPATCHING；COMMIT
+  alt 方案失效 / 租约不归属 / 动作已处理
+    DB --> Worker : 拒绝新派发；失效动作标 NEEDS_REVIEW，\n已处理动作仅返回原状态；丢失租约者不得改写
+  else 允许派发
+    DB --> Worker : 稳定 idempotencyKey + 获准动作参数
+    note over Worker,Simulator
+      此时没有跨网络调用持有的数据库行锁。
+      派发前复核是授权时点，但仍有复核后到网络发送前的竞争窗口。
+      自动 EXECUTE 适配器必须支持稳定幂等键与状态查询；发送前复验 leaseToken。
+      注入测试：复验后、发送前令租约失效，验证 Worker 阻止派发。
+      DISPATCHING 租约过期先转 UNKNOWN 对账；不支持幂等或查询则仅人工核对。
+      真实物理执行不在本阶段范围。
+    end note
+    Worker -> Adapter : execute(action, idempotencyKey)
+    Adapter -> Simulator : 模拟建单 / 通知 / 信号模拟\n携带同一幂等键
+    alt 收到确定成功或失败回执
+      Simulator --> Adapter : externalReference + result
+      Adapter --> Worker : 标准化回执
+      Worker -> DB : 短事务校验 leaseToken，写 Action 结果\n+ Audit + Job DONE/FAILED；COMMIT
+    else 请求超时，外部结果未知
+      Adapter --> Worker : UNKNOWN（可能已执行）
+      Worker -> DB : 短事务复验 leaseToken 后写 UNKNOWN + Audit + RECONCILE Job
+      Worker -> Adapter : 按幂等键/外部引用查询回执
+      Adapter -> Simulator : 查询动作状态（不盲目重新创建）
+      Simulator --> Adapter : 已成功 / 明确未接收 / 仍未知
+      Adapter --> Worker : 核对结果
+      alt 已成功
+        Worker -> DB : 短事务复验 leaseToken，保存回执并结束任务
+      else 明确未接收且授权仍有效
+        Worker -> DB : 短事务复验 leaseToken 后有限重试；保留原幂等键和审计
+      else 仍未知或外部不支持幂等/状态查询
+        Worker -> DB : 短事务复验 leaseToken 后保持 UNKNOWN；停止自动重发，升级人工核对
+      end
+    end
+  end
+  UI -> API : 查询执行状态
+  API -> DB : 校验角色/辖区，读取结果与审计摘要
+  DB --> API : 状态与可解释失败原因
+  API --> UI : SUCCEEDED / FAILED / UNKNOWN / NEEDS_REVIEW
+end
+
+note over Operator,API
+  修改措施后生成新方案版本；旧审批无效。
+  证据在审批后更新时保留获批快照，同时展示最新值；仅快照超过
+  freshness 阈值、质量撤销或越过实质变化规则时转 NEEDS_REVIEW。
+  freshness 当前候选为 10 分钟，实质变化阈值由 PoC 校准。
+  驳回保留原因和审计，不触发自动训练或自动更改规则。
+  前端隐藏按钮不能代替后端权限与归属校验。
+end note
+@enduml
