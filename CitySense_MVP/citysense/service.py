@@ -8,7 +8,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
 from .db import Database, decode, encode, utc_now
-from .providers import fallback_observations, fetch_open_meteo
+from .city_data import AIR_FIELDS, WEATHER_FIELDS, LOCATION, fetch_city_data, weather_description
+from .llm import answer_city_question, ModelUnavailable
 
 
 OBSERVATION_TTL = {
@@ -36,7 +37,7 @@ def as_dict(row: sqlite3.Row | None) -> dict[str, Any] | None:
 
 
 class CitySenseService:
-    def __init__(self, database: Database, live_fetcher: Callable[[], dict] = fetch_open_meteo):
+    def __init__(self, database: Database, live_fetcher: Callable[[], dict] = fetch_city_data):
         self.db = database
         self.live_fetcher = live_fetcher
 
@@ -129,7 +130,11 @@ class CitySenseService:
     def bootstrap(self) -> dict:
         with self.db.reader() as conn:
             observations = conn.execute(
-                "SELECT o.*, s.name AS source_name, s.status AS source_status FROM observations o JOIN sources s ON s.id=o.source_id ORDER BY observed_at DESC"
+                "SELECT o.*, s.name AS source_name, s.status AS source_status "
+                "FROM observations o JOIN sources s ON s.id=o.source_id "
+                "WHERE o.rowid = (SELECT o2.rowid FROM observations o2 "
+                "WHERE o2.metric=o.metric ORDER BY o2.observed_at DESC, o2.rowid DESC LIMIT 1) "
+                "ORDER BY o.observed_at DESC"
             ).fetchall()
             sources = conn.execute("SELECT * FROM sources ORDER BY name").fetchall()
             rules = conn.execute("SELECT * FROM rules ORDER BY severity DESC,name").fetchall()
@@ -137,8 +142,10 @@ class CitySenseService:
             counts = {row["status"]: row["count"] for row in conn.execute("SELECT status,COUNT(*) AS count FROM events GROUP BY status")}
             reports = conn.execute("SELECT COUNT(*) FROM reports").fetchone()[0]
             audits = conn.execute("SELECT COUNT(*) FROM audits").fetchone()[0]
+            forecast = self._latest_forecast(conn)
         return {
-            "observations": [self._observation(as_dict(row)) for row in observations],
+            "observations": [{**self._observation(as_dict(row)), 'current': self._observation_is_current(row) and row['source_status'] == 'ONLINE'} for row in observations],
+            "forecast": forecast,
             "sources": [self._source(as_dict(row)) for row in sources],
             "rules": [self._rule(as_dict(row)) for row in rules],
             "events": [self._event(as_dict(row)) for row in events],
@@ -191,31 +198,39 @@ class CitySenseService:
         text = (question or "").strip()
         if not text or len(text) > 200:
             raise ServiceError("请输入想查询的城市信息。")
-        topics = [
-            (("空气", "aqi", "pm2.5", "雾霾"), ("european_aqi", "pm2_5")),
-            (("天气", "温度", "气温", "风速"), ("temperature_2m", "wind_speed_10m")),
-            (("交通", "路况", "拥堵"), ("congestion_index",)),
-            (("资源", "服务站", "占用", "厕所"), ("resource_occupancy",)),
-        ]
-        selected = next((metrics for words, metrics in topics if any(word.lower() in text.lower() for word in words)), None)
-        if selected is None:
-            return {"answer": "我可以查询空气质量、天气、交通拥堵和公共资源状态。也可以提交设施问题供运营人员处理。", "items": [], "simulated": True}
         with self.db.reader() as conn:
-            items = []
-            for metric in selected:
-                row = conn.execute(
-                    "SELECT o.*,s.name AS source_name FROM observations o JOIN sources s ON s.id=o.source_id WHERE metric=? ORDER BY observed_at DESC LIMIT 1",
-                    (metric,),
-                ).fetchone()
-                if row:
-                    items.append(self._observation(as_dict(row)))
-        if not items:
-            return {"answer": "目前没有可用观测。请稍后重试，或联系运营人员。", "items": [], "simulated": False}
-        value_text = "；".join(f"{item['label']} {item['value']:g}{item['unit']}" for item in items)
-        answer = f"{items[0]['location']}目前：{value_text}。"
-        if any(item["simulated"] for item in items):
-            answer += "部分或全部为演示数据，请勿作为实时公共服务信息使用。"
-        return {"answer": answer, "items": items, "simulated": any(item["simulated"] for item in items)}
+            rows = conn.execute(
+                "SELECT o.*, s.name AS source_name, s.status AS source_status FROM observations o "
+                "JOIN sources s ON s.id=o.source_id WHERE o.rowid = "
+                "(SELECT o2.rowid FROM observations o2 WHERE o2.metric=o.metric "
+                "ORDER BY o2.observed_at DESC, o2.rowid DESC LIMIT 1) ORDER BY o.metric"
+            ).fetchall()
+            forecast = self._latest_forecast(conn)
+        items = []
+        for row in rows:
+            item = self._observation(as_dict(row))
+            item['current'] = self._observation_is_current(row) and row['source_status'] == 'ONLINE'
+            items.append(item)
+        try:
+            answer = answer_city_question(text, items, forecast)
+        except ModelUnavailable as exc:
+            raise ServiceError(str(exc), 503) from None
+        return {'answer': answer, 'items': items, 'forecast': forecast, 'mode': 'model', 'simulated': any(item['simulated'] for item in items)}
+
+    @staticmethod
+    def _latest_forecast(conn):
+        row = conn.execute("SELECT f.*,s.status AS source_status FROM weather_forecasts f JOIN sources s ON s.id='open-meteo-weather' ORDER BY f.fetched_at DESC,f.rowid DESC LIMIT 1").fetchone()
+        if not row:
+            return None
+        forecast = decode(row['data_json'], {})
+        fetched = datetime.fromisoformat(row['fetched_at'])
+        now = datetime.now(timezone.utc)
+        forecast['hourly'] = [item for item in forecast.get('hourly', []) if item.get('valid_at') and datetime.fromisoformat(item['valid_at']).astimezone(timezone.utc) >= now - timedelta(hours=1)]
+        today = (now + timedelta(hours=8)).date().isoformat()
+        forecast['daily'] = [item for item in forecast.get('daily', []) if item.get('date', '') >= today]
+        forecast.update({'fetched_at': row['fetched_at'], 'source_name': 'Open-Meteo 天气预报', 'location': LOCATION,
+                         'current': row['source_status'] == 'ONLINE' and now - fetched <= timedelta(hours=3)})
+        return forecast
 
     def submit_report(self, body: dict, actor: str) -> dict:
         issue_type = str(body.get("issue_type", "")).strip()
@@ -314,37 +329,42 @@ class CitySenseService:
     def refresh_data(self, actor: str) -> dict:
         try:
             payload = self.live_fetcher()
-            live = bool(payload.get("live"))
-            detail = "Open-Meteo 实时观测" if live else "使用演示数据"
-        except Exception as exc:
-            payload = fallback_observations()
-            live = False
-            detail = f"外部数据不可用，已回退为演示数据（{str(exc)[:120]}）"
+        except Exception:
+            payload = {'live': False}
+        air_live = bool(payload.get('air_live', payload.get('live')))
+        weather_live = bool(payload.get('weather_live', payload.get('live')))
+        live = air_live or weather_live
+        detail = '空气和天气数据已更新' if air_live and weather_live else '部分数据源不可用，保留上次数据' if live else '数据源不可用，保留上次数据'
         now = utc_now()
-        observed_at = payload.get("observed_at") or now
-        metrics = [
-            ("european_aqi", "AQI", "AQI", payload.get("european_aqi")),
-            ("pm2_5", "PM2.5", "µg/m³", payload.get("pm2_5")),
-            ("temperature_2m", "气温", "°C", payload.get("temperature_2m")),
-            ("wind_speed_10m", "风速", "m/s", payload.get("wind_speed_10m")),
-        ]
+        specs = {
+            'european_aqi': ('欧洲 AQI', 'AQI'), 'pm2_5': ('PM2.5', 'µg/m³'), 'pm10': ('PM10', 'µg/m³'),
+            'nitrogen_dioxide': ('二氧化氮', 'µg/m³'), 'ozone': ('臭氧', 'µg/m³'), 'sulphur_dioxide': ('二氧化硫', 'µg/m³'), 'carbon_monoxide': ('一氧化碳', 'µg/m³'),
+            'temperature_2m': ('气温', '°C'), 'relative_humidity_2m': ('相对湿度', '%'), 'apparent_temperature': ('体感温度', '°C'),
+            'precipitation': ('降水量', 'mm'), 'rain': ('降雨量', 'mm'), 'showers': ('阵雨量', 'mm'), 'snowfall': ('降雪量', 'cm'),
+            'weather_code': ('天气状况', 'WMO代码'), 'cloud_cover': ('云量', '%'), 'surface_pressure': ('地面气压', 'hPa'),
+            'wind_speed_10m': ('风速', 'm/s'), 'wind_direction_10m': ('风向', '°'), 'wind_gusts_10m': ('阵风', 'm/s'),
+        }
         ids = []
         with self.db.transaction() as conn:
-            for metric, label, unit, value in metrics:
-                if value is None:
+            for metric in AIR_FIELDS + WEATHER_FIELDS:
+                source_live = air_live if metric in AIR_FIELDS else weather_live
+                value = payload.get(metric)
+                if value is None or not source_live:
                     continue
+                label, unit = specs[metric]
                 observation_id = new_id("obs")
-                source_id = "open-meteo-air" if metric in {"european_aqi", "pm2_5"} else "open-meteo-weather"
+                source_id = "open-meteo-air" if metric in AIR_FIELDS else "open-meteo-weather"
+                observed_at = payload.get('air_observed_at' if metric in AIR_FIELDS else 'weather_observed_at') or payload.get('observed_at') or now
                 conn.execute(
-                    "INSERT INTO observations(id,source_id,metric,label,value,unit,location,observed_at,quality,simulated) VALUES(?,?,?,?,?,?,?,?,?,?)",
-                    (observation_id, source_id, metric, label, float(value), unit, "上海 · 徐汇区", observed_at, "GOOD" if live else "DEMO", 0 if live else 1),
+                    "INSERT INTO observations(id,source_id,metric,label,value,unit,location,observed_at,quality,simulated,interval_seconds) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                    (observation_id, source_id, metric, label, float(value), unit, LOCATION, observed_at, 'GOOD', 0, payload.get('air_interval_seconds' if metric in AIR_FIELDS else 'weather_interval_seconds')),
                 )
                 ids.append(observation_id)
                 self._detect_event(conn, observation_id, actor)
-            source_status = "ONLINE" if live else "FALLBACK"
-            simulated = 0 if live else 1
-            for source_id in ("open-meteo-air", "open-meteo-weather"):
-                conn.execute("UPDATE sources SET status=?,simulated=?,last_sync=?,detail=? WHERE id=?", (source_status, simulated, now, detail, source_id))
+            if weather_live and payload.get('forecast'):
+                conn.execute('INSERT INTO weather_forecasts(id,fetched_at,data_json) VALUES(?,?,?)', (new_id('forecast'), now, encode(payload['forecast'])))
+            for source_id, ok in (("open-meteo-air", air_live), ("open-meteo-weather", weather_live)):
+                conn.execute("UPDATE sources SET status=?,simulated=?,last_sync=CASE WHEN ? THEN ? ELSE last_sync END,detail=? WHERE id=?", ('ONLINE' if ok else 'FALLBACK', 0 if ok else 1, ok, now, '外部数据已更新' if ok else '刷新失败，保留先前数据') + (source_id,))
             self._audit(conn, actor, "DATA_REFRESHED", "source", "open-meteo-air", {"live": live, "observations": len(ids), "detail": detail})
         return {"live": live, "detail": detail, "observations": [self.get_observation(item) for item in ids]}
 
@@ -655,6 +675,8 @@ class CitySenseService:
         if row is None:
             return None
         row["simulated"] = bool(row["simulated"])
+        if row.get('metric') == 'weather_code':
+            row['description'] = weather_description(row['value'])
         return row
 
     @staticmethod

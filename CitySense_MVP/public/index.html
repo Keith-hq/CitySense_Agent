@@ -6,19 +6,21 @@
     <meta name="theme-color" content="#f4f7f7" />
     <title>CitySense · 城市服务工作台</title>
     <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/redesign.css" />
     <script src="/app.js" defer></script>
   </head>
   <body>
     <div class="app-shell">
+      <a class="skip-link" href="#main-content">跳至主要内容</a>
       <header class="topbar">
         <a class="brand" href="#" aria-label="CitySense 首页" data-nav="city">
           <span class="brand-mark">C</span>
           <span class="brand-copy"><strong>CitySense</strong><small>城市服务工作台</small></span>
         </a>
         <div class="topbar-meta"><span class="location-dot"></span><span>上海 · 徐汇试点</span><span class="meta-divider"></span><span class="environment-label"><i></i>本地演示环境</span></div>
-        <div class="role-switch" role="group" aria-label="演示角色">
-          <button type="button" data-role="citizen">市民</button>
-          <button type="button" data-role="operator" class="active">运营</button>
+        <div class="role-switch" role="group" aria-label="切换本地体验角色">
+          <button type="button" data-role="citizen" class="active">市民</button>
+          <button type="button" data-role="operator">运营</button>
           <button type="button" data-role="admin">管理员</button>
         </div>
       </header>
@@ -27,14 +29,14 @@
         <aside class="sidebar">
           <div class="sidebar-label">工作空间</div>
           <nav class="main-nav" aria-label="主导航">
-            <button type="button" data-nav="city"><span class="nav-icon icon-city"></span><span>城市状态</span></button>
-            <button type="button" data-nav="operations" class="active"><span class="nav-icon icon-events"></span><span>运营事件</span><span id="pending-nav-count" class="nav-count">0</span></button>
+            <button type="button" data-nav="city" class="active"><span class="nav-icon icon-city"></span><span>城市服务</span></button>
+            <button type="button" data-nav="operations"><span class="nav-icon icon-events"></span><span>事件中心</span><span id="pending-nav-count" class="nav-count">0</span></button>
             <button type="button" data-nav="sources"><span class="nav-icon icon-sources"></span><span>数据与规则</span></button>
           </nav>
           <div class="sidebar-bottom">
             <div class="sidebar-label">试点范围</div>
-            <div class="scope-box"><span class="scope-pin"></span><div><strong>徐汇区</strong><small>100 个空间网格</small></div><span class="scope-chevron">›</span></div>
-            <div class="sidebar-foot"><span class="health-indicator"></span><span>服务运行正常</span><button id="refresh-all" class="icon-button" title="刷新工作台" aria-label="刷新工作台"><span class="refresh-icon">↻</span></button></div>
+            <div class="scope-box"><span class="scope-pin"></span><div><strong>上海 · 徐汇区</strong><small>区域服务</small></div></div>
+            <div class="sidebar-foot"><span class="health-indicator"></span><span id="connection-status">正在连接</span><button id="refresh-all" class="icon-button" title="刷新工作台" aria-label="刷新工作台"><span class="refresh-icon">↻</span></button></div>
           </div>
         </aside>
 

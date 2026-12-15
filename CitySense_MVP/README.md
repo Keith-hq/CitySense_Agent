@@ -31,7 +31,7 @@ The server performs a low-frequency Open-Meteo refresh every 10 minutes. Set `CI
 - Execute only an approved plan, inspect its simulated receipt, then record a separate field-verification note before closing the event.
 - As an administrator, adjust bounded rule thresholds and review source status.
 
-Open-Meteo is queried for air-quality and weather data when network access is available. Failed or unavailable requests use seeded, visibly labeled demo data. Traffic and resource occupancy are fixtures. Evidence is limited to the same district or a broader matching area and observation-specific freshness windows; unverified or stale data is not presented as current evidence. Operations do not connect to real municipal systems; action receipts are local simulations and require a separate operator note to close an event.
+Open-Meteo supplies air-quality and weather estimates for a grid near Xujiahui, including precipitation, humidity, wind and short-term forecasts. These estimates are not on-site measurements and forecasts are predictions. Air and weather refresh independently. Failed refreshes retain earlier values and mark the source unavailable; initial seeded values are labeled demo data. Traffic and resource occupancy remain fixtures. Evidence is limited to the same district or a broader matching area and observation-specific freshness windows. Operations do not connect to real municipal systems; action receipts are local simulations and require a separate operator note to close an event.
 
 ## Tests
 
@@ -43,4 +43,4 @@ Run the service and HTTP tests from this directory:
 
 ## Prototype boundaries
 
-This project is a coursework MVP, not a production deployment. It has no real identity provider, external work-order integration, durable job queue, service-level monitoring, or production security review. The server rejects non-local bind addresses because the demo role selector is not authentication. Investigation uses deterministic rules and templates; it does not call an LLM or claim autonomous agent behavior.
+This project is a coursework MVP, not a production deployment. It has no real identity provider, external work-order integration, durable job queue, service-level monitoring, or production security review. The server rejects non-local bind addresses because the demo role selector is not authentication. The citizen query sends the question and public observation snapshot to a configured third-party model service. Investigation and plan generation remain rule- and template-based. See `使用说明.md` for configuration, privacy, and limitations.
