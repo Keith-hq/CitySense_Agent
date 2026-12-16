@@ -58,11 +58,17 @@ CREATE TABLE IF NOT EXISTS observations (
     unit TEXT NOT NULL,
     location TEXT NOT NULL,
     observed_at TEXT NOT NULL,
+    interval_seconds INTEGER,
     quality TEXT NOT NULL,
     simulated INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY(source_id) REFERENCES sources(id)
 );
 CREATE INDEX IF NOT EXISTS observations_metric_time ON observations(metric, observed_at DESC);
+CREATE TABLE IF NOT EXISTS weather_forecasts (
+    id TEXT PRIMARY KEY,
+    fetched_at TEXT NOT NULL,
+    data_json TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS events (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
@@ -210,6 +216,9 @@ class Database:
         with self.reader() as connection:
             connection.execute("PRAGMA journal_mode = WAL")
             connection.executescript(SCHEMA)
+            columns = {row['name'] for row in connection.execute('PRAGMA table_info(observations)')}
+            if 'interval_seconds' not in columns:
+                connection.execute('ALTER TABLE observations ADD COLUMN interval_seconds INTEGER')
             self._seed(connection)
             connection.execute(
                 "INSERT OR IGNORE INTO sources(id,name,kind,status,simulated,last_sync,detail) VALUES(?,?,?,?,?,?,?)",

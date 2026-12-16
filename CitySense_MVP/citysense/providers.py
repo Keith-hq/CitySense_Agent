@@ -12,8 +12,8 @@ class ProviderUnavailable(Exception):
     pass
 
 
-def _get_json(url: str, timeout: float = 2.5) -> dict:
-    request = Request(url, headers={"User-Agent": "CitySense-MVP/1.0", "Accept": "application/json"})
+def _get_json(url: str, timeout: float = 8) -> dict:
+    request = Request(url, headers={"User-Agent": "python-requests/2.32.3", "Accept": "application/json"})
     try:
         with urlopen(request, timeout=timeout) as response:
             return json.loads(response.read().decode("utf-8"))

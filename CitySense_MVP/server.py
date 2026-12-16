@@ -32,11 +32,11 @@ def poll_interval_seconds() -> int:
 
 def monitor_data(interval: int) -> None:
     while True:
-        time.sleep(interval)
         try:
             service.refresh_data("定时数据监测")
         except Exception as exc:
             print(f"Background refresh failed: {type(exc).__name__}: {exc}")
+        time.sleep(interval)
 
 
 class Handler(BaseHTTPRequestHandler):
