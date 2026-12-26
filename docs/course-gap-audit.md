@@ -1,8 +1,8 @@
-# CitySense 课程项目审查
+# CitySense 课程项目审查（历史记录）
 
 本次以徐汇区本地课程版为验收对象，对照构想方案、Part I SRS 第 5 和第 7 节、作业 2 第 3 节，以及 Part II 的需求基线、ADR 和 P1–P5 验证计划。真实接口授权、对外发布和五人走查按已确认的课程范围处理。
 
-下文保留当轮审查所见。最新实现与复测结果见[课程实现与验收对照](course-implementation-review.md)，退回、补充、返修和课程提醒见[异常分支答辩材料](course-exception-demo.md)。
+**当前状态请查阅[课程实现与验收对照](course-implementation-review.md)。** 下文保存整改前的发现和原始验收条件。退回、补充、返修和课程提醒的走查见[异常分支答辩材料](course-exception-demo.md)。
 
 ## 总体判断
 

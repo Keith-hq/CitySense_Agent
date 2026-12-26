@@ -53,6 +53,11 @@ class LiveCityServiceTests(unittest.TestCase):
                 ("查一下宜昌市的气温", "暂未覆盖宜昌市"),
                 ("长沙市会下雨吗", "暂未覆盖长沙市"),
                 ("徐汇区和泸州市空气质量", "暂未覆盖泸州市"),
+                ("徐汇区天气和绍兴市天气", "暂未覆盖绍兴市"),
+                ("徐家汇和绍兴市天气", "暂未覆盖绍兴市"),
+                ("天气预报（芜湖市）", "暂未覆盖芜湖市"),
+                ("天气预报芜湖市", "暂未覆盖芜湖市"),
+                ("今日天气 - 芜湖市", "暂未覆盖芜湖市"),
                 ("新中心的天气如何", "还不能确定"),
                 ("新城会下雨吗", "还不能确定"),
                 ("浦东机场的空气质量", "还不能确定"),
@@ -64,6 +69,7 @@ class LiveCityServiceTests(unittest.TestCase):
                     self.assertIn(message, result["answer"])
                     self.assertEqual(result["simulated_topics"], [])
                     self.assertEqual(result["live_coverage"], [])
+                    self.assertEqual(result["live_topics"], [])
             for question, topic in (
                 ("天气和空气质量", "air"),
                 ("接下来会下雨吗", "weather"),

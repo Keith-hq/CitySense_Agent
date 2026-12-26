@@ -229,13 +229,21 @@ OUTSIDE_CITY_QUERY = re.compile(
     r"(?=的|今|明|后天|现在|会下雨|天气|空气|地铁|公交|停车|路况|附近|场馆|\s|$)"
 )
 REGION_QUERY_PREFIX = re.compile(
-    r"^(?:(?:请问|请帮我|帮我|想知道|我想查|我想看|我要查|查询|查一下|查|查看|想看|看看|我在|我们在|在|"
-    r"今天|明天|昨天|后天|现在|目前|当前|这几天|未来几小时|附近|周边|这附近|这边|这里|本区|"
+    r"^(?:(?:请问|请帮我|帮我|我想知道|想知道|我想查|我想看|我要查|查询|查一下|查|查看|想看|看看|我在|我们在|在|"
+    r"今天|今日|明天|明日|昨天|后天|现在|目前|当前|这几天|未来几小时|附近|周边|这附近|这边|这里|本区|"
     r"最近|室外|户外|室内|本地|当地|请告诉我|请查询)|[\s：:])+"
 )
 REGION_SUBJECT = re.compile(
     r"^([\u4e00-\u9fff]{2,14}?(?:自治州|新区|地区|省|市|区|县|镇))"
     r"(?=的|\s|附近|周边|今|明|昨|后天|现|下|未来|最近|会|要|能|有|是否|空气|天气|气温|路况|公交|地铁|停车|场馆|水质|噪声|$)"
+)
+REGION_CLAUSE_BREAK = re.compile(
+    r"[，。；、！？,:：;!?（）()【】\[\]]|\s+[-–—/]\s+|以及|对比"
+    r"|(?:(?<=[区市县])|(?<=天气)|(?<=气温)|(?<=路况)|(?<=空气质量))[和与]"
+    r"|[和与比](?=[\u4e00-\u9fff]{2,12}?(?:自治州|新区|省|市|区|县|镇))"
+)
+REGION_TOPIC_PREFIX = re.compile(
+    r"^(?:天气预报|天气|气温|空气质量|路况|地铁|公交|停车)(?:怎么样|如何|查询)?[\s·]*"
 )
 CONDITION_LOCATION = re.compile(r"^[\u4e00-\u9fff]{2,14}?(?:的|\s+)?(?=天气|气温|空气质量|空气状况|下雨|路况|地铁|公交)")
 TOPIC_START = re.compile(
@@ -253,15 +261,21 @@ def _scope_reply(question: str) -> str | None:
     outside = OUTSIDE_CITY_QUERY.search(question)
     if outside:
         return f"暂未覆盖{outside[0]}的查询。这里提供上海徐汇区的城市信息。"
-    for part in re.split(r"[，。；、！？,:：;!?]|(?<=[区市县])[和与]|以及", question):
+    clarify = False
+    for part in REGION_CLAUSE_BREAK.split(question):
         text = REGION_QUERY_PREFIX.sub("", part.strip())
+        topic_first = REGION_QUERY_PREFIX.sub("", REGION_TOPIC_PREFIX.sub("", text))
+        if REGION_SUBJECT.match(topic_first):
+            text = topic_first
         if not text or LOCAL_SCOPE.match(text) or road_name(text):
             continue
         subject = REGION_SUBJECT.match(text)
         if subject and subject[1].endswith(("市", "省", "县", "自治州")):
             return f"暂未覆盖{subject[1]}的查询。这里提供上海徐汇区的城市信息。"
         if subject or (not TOPIC_START.match(text) and CONDITION_LOCATION.match(text)):
-            return "还不能确定你想查的位置。请确认是否查询上海徐汇区，或补充这里的道路、站点或场所名称。"
+            clarify = True
+    if clarify:
+        return "还不能确定你想查的位置。请确认是否查询上海徐汇区，或补充这里的道路、站点或场所名称。"
     return None
 
 PUBLIC_MONITORS = {

@@ -39,6 +39,8 @@ async function walkthrough(page, width) {
   await snapshot('home');
   assert.match(await ask('合肥市天气'), /暂未覆盖合肥市/);
   assert.match(await ask('武汉市空气质量'), /暂未覆盖武汉市/);
+  assert.match(await ask('徐汇区天气和绍兴市天气'), /暂未覆盖绍兴市/);
+  assert.match(await ask('天气预报（芜湖市）'), /暂未覆盖芜湖市/);
   assert.match(await ask('新中心的天气'), /还不能确定/);
   await button('收起结果').click();
   if (width === 1440) {
