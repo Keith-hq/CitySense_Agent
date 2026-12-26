@@ -811,7 +811,9 @@ class CitySenseService:
             forecast = self._latest_forecast(conn)
             if forecast and not forecast.get("source_enabled"):
                 forecast = None
-            traffic_enabled = bool(conn.execute("SELECT enabled FROM sources WHERE id='amap-traffic'").fetchone()["enabled"])
+            traffic_sources = dict(conn.execute(
+                "SELECT id,enabled FROM sources WHERE id IN ('amap-traffic','citysense-mock-traffic')"
+            ).fetchall())
             stub_metrics = set()
             if citizen and service_stub:
                 enabled = {row["id"] for row in conn.execute("SELECT id FROM sources WHERE enabled=1 AND simulated=1")}
@@ -823,8 +825,10 @@ class CitySenseService:
             item['current'] = self._observation_is_current(row) and row['source_status'] == 'ONLINE' and row['source_enabled']
             items.append(item)
         return summarize_city_query(
-            text, items, forecast, citizen=citizen, live_services=self.live_services, traffic_enabled=traffic_enabled,
+            text, items, forecast, citizen=citizen, live_services=self.live_services,
+            traffic_enabled=bool(traffic_sources.get("amap-traffic")),
             service_stub=service_stub, stub_metrics=stub_metrics, course_mode=course_mode,
+            course_traffic_enabled=bool(traffic_sources.get("citysense-mock-traffic")),
         )
 
     @staticmethod
@@ -1120,7 +1124,9 @@ class CitySenseService:
             self._audit(conn, actor, "DATA_REFRESHED", "source", "open-meteo-air", {"live": live, "observations": len(ids), "detail": detail})
         return {"live": live, "detail": detail, "observations": [self.get_observation(item) for item in ids]}
 
-    def investigate(self, event_id: str, actor: str, *, queued: bool = False) -> dict | None:
+    def investigate(
+        self, event_id: str, actor: str, *, queued: bool = False, expected_plan_version: int | None = None,
+    ) -> dict | None:
         now = datetime.now(timezone.utc).replace(microsecond=0)
         with self.db.transaction() as conn:
             event = conn.execute("SELECT * FROM events WHERE id=?", (event_id,)).fetchone()
@@ -1139,6 +1145,11 @@ class CitySenseService:
                 raise ServiceError("市民资料仍待补充。", 409)
             if event["status"] == "NEEDS_REPAIR":
                 raise ServiceError("请在原工单记录维修进展后复验。", 409)
+            prior_version = conn.execute("SELECT COALESCE(MAX(version),0) FROM plans WHERE event_id=?", (event_id,)).fetchone()[0]
+            if expected_plan_version is not None and expected_plan_version != prior_version:
+                if expected_plan_version < prior_version and event["status"] == "PENDING_APPROVAL":
+                    return self.get_event(event_id)
+                raise ServiceError("事件方案已更新，请刷新详情后继续。", 409)
             investigation_id = new_id("inv")
             conn.execute(
                 "INSERT INTO investigations(id,event_id,status,attempts,started_at,deadline) VALUES(?,?,?,?,?,?)",
@@ -1269,8 +1280,8 @@ class CitySenseService:
                     (evidence_id, investigation_id, source_id, source_ref, summary, confidence, observed_at, simulated),
                 )
 
-            prior_version = conn.execute("SELECT COALESCE(MAX(version),0) FROM plans WHERE event_id=?", (event_id,)).fetchone()[0]
             version = prior_version + 1
+            conn.execute("UPDATE plans SET status='SUPERSEDED' WHERE event_id=? AND status IN ('PENDING_APPROVAL','APPROVED')", (event_id,))
             plan_id = new_id("plan")
             title, action_list = self._plan_for_event(event, evidence_ids, report["issue_type"] if report else None)
             summary = self._plan_summary(event, evidence_specs, report["issue_type"] if report else None)

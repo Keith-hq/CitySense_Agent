@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  <g id="page-header">
+    <text x="64" y="52" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#087F8C">02  /  REVISION ROUND 1</text>
+    <text x="64" y="105" font-family="Microsoft YaHei, Arial, sans-serif" font-size="40" font-weight="700" fill="#0B1F33">第一轮修订：从被动展示到受控闭环</text>
+    <text x="64" y="140" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#52677A">按作业要求补齐用户角色、系统职责、数据策略与执行边界</text>
+  </g>
+  <g id="round-one-table">
+    <rect x="64" y="174" width="1152" height="42" fill="#0B1F33"/>
+    <text x="84" y="202" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">修订点</text>
+    <text x="310" y="202" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">新增设计与保留理由</text>
+    <text x="766" y="202" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">代价与控制</text>
+    <rect x="64" y="216" width="1152" height="110" fill="#FFFFFF"/>
+    <rect x="64" y="326" width="1152" height="110" fill="#F7F9FB"/>
+    <rect x="64" y="436" width="1152" height="110" fill="#FFFFFF"/>
+    <line x1="284" y1="174" x2="284" y2="546" stroke="#D9E3EB" stroke-width="1.5"/>
+    <line x1="740" y1="174" x2="740" y2="546" stroke="#D9E3EB" stroke-width="1.5"/>
+    <line x1="64" y1="326" x2="1216" y2="326" stroke="#D9E3EB" stroke-width="1.2"/>
+    <line x1="64" y1="436" x2="1216" y2="436" stroke="#D9E3EB" stroke-width="1.2"/>
+    <rect x="64" y="174" width="1152" height="372" fill="none" stroke="#D9E3EB" stroke-width="1.5"/>
+
+    <text x="84" y="277" font-family="Microsoft YaHei, Arial, sans-serif" font-size="19" font-weight="700" fill="#087F8C">业务闭环</text>
+    <text x="310" y="251" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">
+      <tspan x="310" dy="0">被动展示扩为监测、调查、建议、审核与受控执行。</tspan>
+      <tspan x="310" dy="25">补齐市民、运营与管理员职责及系统模型。</tspan>
+    </text>
+    <text x="766" y="251" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">
+      <tspan x="766" dy="0">覆盖职责更多，首期设计范围随之扩大。</tspan>
+      <tspan x="766" dy="25">用任务边界和审批状态保持可追踪。</tspan>
+    </text>
+
+    <text x="84" y="387" font-family="Microsoft YaHei, Arial, sans-serif" font-size="19" font-weight="700" fill="#087F8C">数据可得性</text>
+    <text x="310" y="361" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">
+      <tspan x="310" dy="0">统一 Real/Mock 适配器；候选先验证真实 AQI</tspan>
+      <tspan x="310" dy="25">与模拟公共资源链，便于逐源替换。</tspan>
+    </text>
+    <text x="766" y="361" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">
+      <tspan x="766" dy="0">模拟链代表性较低，不能证明真实接口可用。</tspan>
+      <tspan x="766" dy="25">显示来源、时间和模拟状态，真实链待授权。</tspan>
+    </text>
+
+    <text x="84" y="497" font-family="Microsoft YaHei, Arial, sans-serif" font-size="19" font-weight="700" fill="#A66A00">调查与执行</text>
+    <text x="310" y="471" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">
+      <tspan x="310" dy="0">保留 Agent 跨源取证和建议；建单、提醒等</tspan>
+      <tspan x="310" dy="25">有副作用的操作必须由运营人员确认。</tspan>
+    </text>
+    <text x="766" y="471" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">
+      <tspan x="766" dy="0">模型可能误判且增加等待时间；要求证据引用、</tspan>
+      <tspan x="766" dy="25">不确定性标记、人工审批和操作审计。</tspan>
+    </text>
+  </g>
+  <g id="round-one-summary">
+    <rect x="64" y="574" width="1152" height="58" fill="#E6F4F2"/>
+    <text x="88" y="610" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#087F8C">本轮取舍</text>
+    <text x="212" y="610" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">保留跨源调查和数据源替换能力，以人工确认承担外部动作的责任边界</text>
+  </g>
+  <g id="page-footer">
+    <text x="64" y="681" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#708293">依据：第一版 PPT §1–3、SRS 与作业 2 设计要求</text>
+    <text x="1216" y="681" text-anchor="end" font-family="Arial, sans-serif" font-size="14" fill="#708293">02</text>
+  </g>
+</svg>

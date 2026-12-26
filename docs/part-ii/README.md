@@ -2,14 +2,14 @@
 
 2026-11-20。依据作业 2、Part I SRS 和老师三条反馈，独立于当前 MVP 修订。这里是完整设计提案；容量、资源和服务目标均需 Part III 验证。配套的十页演示稿已完成，分开呈现两轮修改和取舍。
 
-建议先读完整方案，再用原型和模型核对两条用户任务。
+建议先读完整方案，再用原型和模型核对两条用户任务。当前可运行版本的架构、取舍和验收见[课程实现与验收对照](../course-implementation-review.md)。
 
 | 工件 | 内容 |
 | --- | --- |
 | [完整设计方案 PDF](CitySense_完整设计方案_PartII.pdf) | 便于连续审阅的版本，包含设计正文、英文摘要、注释参考文献和最终导出的模型图 |
 | [完整项目设计方案](CitySense_项目设计方案_PartII.md) | 范围、需求变更、容量计算、三种架构、ADR、Agent 边界、UI、风险、PoC、AI 反思、团队贡献及作业覆盖 |
-| [十页演示 PPTX](../../output/projects/CitySense_Design_ppt169_20261120/exports/CitySense_Design_20261120_211812.pptx) | 可编辑幻灯片，呈现两轮修改、取舍、容量依据、架构、审批和验证计划；每页含讲稿 |
-| [PPT 页面 SVG 源文件](../../output/projects/CitySense_Design_ppt169_20261120/svg_output/) | 十页可编辑矢量源文件，供后续修改与重导出 |
+| [十页演示 PPTX](presentation/CitySense_PartII.pptx) | 可编辑幻灯片，呈现两轮修改、取舍、容量依据、架构、审批和验证计划。每页含讲稿 |
+| [PPT 页面 SVG 源文件](presentation/slides/) | 十页可编辑矢量源文件，供后续修改与重导出 |
 | [英文设计摘要](Design_summary_500_words.md) | 作业要求的约 500 词摘要；只陈述设计与计划 |
 | [5 屏交互原型](ui_prototypes.html) | 直接用浏览器打开；查询、报修追踪、待审、版本审批、数据源/工具管理；含模拟交互和失败状态 |
 | [模型说明](models/README.md) | 逻辑、部署、领域类、审批时序的源文件与渲染图索引；PlantUML 源也可直接继续修改 |

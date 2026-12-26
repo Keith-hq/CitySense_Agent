@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  <g id="page-header">
+    <text x="64" y="52" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#A66A00">03  /  REVISION ROUND 2</text>
+    <text x="64" y="105" font-family="Microsoft YaHei, Arial, sans-serif" font-size="40" font-weight="700" fill="#0B1F33">第二轮修订：回应教师反馈</text>
+    <text x="64" y="140" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#52677A">从第一版 PPT 的城市级 Agent-first 提案，收敛为有负载依据的任务试点</text>
+  </g>
+  <g id="round-two-table">
+    <rect x="64" y="174" width="1152" height="42" fill="#0B1F33"/>
+    <text x="84" y="202" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" font-weight="700" fill="#FFFFFF">教师反馈</text>
+    <text x="304" y="202" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" font-weight="700" fill="#FFFFFF">第一版 PPT</text>
+    <text x="574" y="202" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" font-weight="700" fill="#FFFFFF">第二轮修改与取舍</text>
+    <rect x="64" y="216" width="1152" height="108" fill="#FFFFFF"/>
+    <rect x="64" y="324" width="1152" height="108" fill="#F7F9FB"/>
+    <rect x="64" y="432" width="1152" height="108" fill="#FFFFFF"/>
+    <line x1="280" y1="174" x2="280" y2="540" stroke="#D9E3EB" stroke-width="1.5"/>
+    <line x1="550" y1="174" x2="550" y2="540" stroke="#D9E3EB" stroke-width="1.5"/>
+    <line x1="64" y1="324" x2="1216" y2="324" stroke="#D9E3EB" stroke-width="1.2"/>
+    <line x1="64" y1="432" x2="1216" y2="432" stroke="#D9E3EB" stroke-width="1.2"/>
+    <rect x="64" y="174" width="1152" height="366" fill="none" stroke="#D9E3EB" stroke-width="1.5"/>
+
+    <text x="84" y="263" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#A66A00">部署缺少规模</text>
+    <text x="304" y="251" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#17324D">
+      <tspan x="304" dy="0">Docker Compose 单机，</tspan>
+      <tspan x="304" dy="23">没有容量推导。</tspan>
+    </text>
+    <text x="574" y="242" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#17324D">
+      <tspan x="574" dy="0">100 活跃用户：5 QPS 平均、50 QPS 突发；</tspan>
+      <tspan x="574" dy="23">约 1 条观测/秒、7.89 GB 估算。4 vCPU /</tspan>
+      <tspan x="574" dy="23">8 GB / 80 GB 仅作压测起点；单机故障域保留。</tspan>
+    </text>
+
+    <text x="84" y="371" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#A66A00">选型脱离需求</text>
+    <text x="304" y="359" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#17324D">
+      <tspan x="304" dy="0">PG + pgvector + InfluxDB</tspan>
+      <tspan x="304" dy="23">+ Redis 并列推荐。</tspan>
+    </text>
+    <text x="574" y="350" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#17324D">
+      <tspan x="574" dy="0">按慢调查与快查询的隔离需求，选模块单体 + 独立</tspan>
+      <tspan x="574" dy="23">Worker；按审批与任务一致性先用 PostgreSQL。</tspan>
+      <tspan x="574" dy="23">组件减少，单库 I/O 竞争留给压测判断。</tspan>
+    </text>
+
+    <text x="84" y="479" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#A66A00">AI 主导明显</text>
+    <text x="304" y="467" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#17324D">
+      <tspan x="304" dy="0">Agent 核心，覆盖</tspan>
+      <tspan x="304" dy="23">城市级多域愿景。</tspan>
+    </text>
+    <text x="574" y="458" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#17324D">
+      <tspan x="574" dy="0">两条区域任务；查询和规则确定性执行，Agent 仅</tspan>
+      <tspan x="574" dy="23">辅助跨源调查。自主范围缩小，用同案对照验证收益。</tspan>
+    </text>
+  </g>
+  <g id="round-two-secondary-changes">
+    <rect x="64" y="566" width="1152" height="66" fill="#FFF3D6"/>
+    <text x="88" y="594" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#A66A00">同步修正</text>
+    <text x="196" y="594" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#17324D">移除旧原型 82% 自报置信度，改显证据充分性 · 建议负责人改为团队待确认</text>
+    <text x="196" y="618" font-family="Microsoft YaHei, Arial, sans-serif" font-size="15" fill="#52677A">负载与部署见 P04 / P06 · 技术对应关系见 P07 · Agent 分工见 P01 / P05</text>
+  </g>
+  <g id="page-footer">
+    <text x="64" y="681" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#708293">依据：第一版 PPT §2–8、教师反馈 0–2、Part II 设计</text>
+    <text x="1216" y="681" text-anchor="end" font-family="Arial, sans-serif" font-size="14" fill="#708293">03</text>
+  </g>
+</svg>

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  <g id="page-header">
+    <text x="64" y="52" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#087F8C">04  /  SCALE</text>
+    <text x="64" y="105" font-family="Microsoft YaHei, Arial, sans-serif" font-size="40" font-weight="700" fill="#0B1F33">试点负载与容量估算</text>
+    <text x="64" y="140" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#52677A">区域规模先给出可复算的测试包络，单机规格仍由 PoC 决定</text>
+  </g>
+  <g id="capacity-table">
+    <rect x="64" y="176" width="1152" height="42" fill="#0B1F33"/>
+    <text x="84" y="204" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">试点输入</text>
+    <text x="358" y="204" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">计算结果</text>
+    <text x="770" y="204" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">设计含义</text>
+    <rect x="64" y="218" width="1152" height="91" fill="#FFFFFF"/>
+    <rect x="64" y="309" width="1152" height="91" fill="#F7F9FB"/>
+    <rect x="64" y="400" width="1152" height="91" fill="#FFFFFF"/>
+    <line x1="334" y1="176" x2="334" y2="491" stroke="#D9E3EB" stroke-width="1.5"/>
+    <line x1="746" y1="176" x2="746" y2="491" stroke="#D9E3EB" stroke-width="1.5"/>
+    <line x1="64" y1="309" x2="1216" y2="309" stroke="#D9E3EB" stroke-width="1.5"/>
+    <line x1="64" y1="400" x2="1216" y2="400" stroke="#D9E3EB" stroke-width="1.5"/>
+    <rect x="64" y="176" width="1152" height="315" fill="none" stroke="#D9E3EB" stroke-width="1.5"/>
+
+    <text x="84" y="250" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="700" fill="#17324D">100 活跃用户</text>
+    <text x="84" y="280" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#52677A">每 20 秒批量请求</text>
+    <text x="358" y="250" font-family="Microsoft YaHei, Arial, sans-serif" font-size="24" font-weight="700" fill="#087F8C">5 QPS 平均</text>
+    <text x="358" y="280" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#52677A">10 倍突发档：50 QPS</text>
+    <text x="770" y="250" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" fill="#17324D">按批量读设计查询接口</text>
+    <text x="770" y="280" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#52677A">压测含 95% 读 / 5% 写</text>
+
+    <text x="84" y="341" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="700" fill="#17324D">100 逻辑点</text>
+    <text x="84" y="371" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#52677A">3 指标，每 5 分钟</text>
+    <text x="358" y="341" font-family="Microsoft YaHei, Arial, sans-serif" font-size="24" font-weight="700" fill="#087F8C">86,400 条 / 日</text>
+    <text x="358" y="371" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#52677A">平均约 1 条观测 / 秒</text>
+    <text x="770" y="341" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" fill="#17324D">先用带时间索引的 PG 表</text>
+    <text x="770" y="371" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#52677A">上游额度与批量能力待核实</text>
+
+    <text x="84" y="432" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="700" fill="#17324D">不同保留期</text>
+    <text x="84" y="462" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#52677A">观测 30 日 / 事件审计 90 日</text>
+    <text x="358" y="432" font-family="Microsoft YaHei, Arial, sans-serif" font-size="24" font-weight="700" fill="#A66A00">约 7.89 GB</text>
+    <text x="358" y="462" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#52677A">未舍入合计 7.888064 GB</text>
+    <text x="770" y="432" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" fill="#17324D">含行 / 索引与日志估算</text>
+    <text x="770" y="462" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#52677A">不含 OS、WAL、备份与余量</text>
+  </g>
+  <g id="storage-breakdown">
+    <text x="64" y="540" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#0B1F33">存储分项，按未舍入字节求和</text>
+    <text x="64" y="578" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" fill="#17324D">观测 3.981312  +  事件 0.663552  +  审计 1.843200  +  日志 1.400000  =  7.888064 GB</text>
+    <text x="64" y="616" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#52677A">观测估算：86,400 × 512 B × 30 日 × 3 倍行 / 索引规划系数。输入和保留期均待团队核实。</text>
+  </g>
+  <g id="page-footer">
+    <text x="64" y="681" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#708293">来源：Part II §4 · 所有数字为设计假设，不是测量结果</text>
+    <text x="1216" y="681" text-anchor="end" font-family="Arial, sans-serif" font-size="14" fill="#708293">04</text>
+  </g>
+</svg>

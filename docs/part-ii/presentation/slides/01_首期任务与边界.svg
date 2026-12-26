@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  <g id="page-header">
+    <text x="64" y="52" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#087F8C">CITYSENSE  /  PART II</text>
+    <text x="64" y="105" font-family="Microsoft YaHei, Arial, sans-serif" font-size="40" font-weight="700" fill="#0B1F33">CitySense Agent · 首期任务与设计边界</text>
+    <text x="64" y="140" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#52677A">市民报修与运营异常审核，共用可信数据、调查辅助和受控执行设计</text>
+  </g>
+  <g id="citizen-task">
+    <rect x="64" y="174" width="552" height="250" fill="#F7F9FB" stroke="#D9E3EB" stroke-width="1.5"/>
+    <text x="88" y="211" font-family="Microsoft YaHei, Arial, sans-serif" font-size="21" font-weight="700" fill="#087F8C">市民 · 查询与公共资源报修</text>
+    <line x1="88" y1="229" x2="592" y2="229" stroke="#D9E3EB" stroke-width="1.2"/>
+    <text x="88" y="264" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#17324D">选择区域，查看空气与资源状态</text>
+    <text x="88" y="301" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#17324D">填写故障并确认提交</text>
+    <text x="88" y="338" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#17324D">取得追踪凭证，查询处理进度</text>
+    <text x="88" y="390" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#52677A">来源、观测时间、过期和模拟状态清晰可见</text>
+  </g>
+  <g id="operator-task">
+    <rect x="664" y="174" width="552" height="250" fill="#FFFFFF" stroke="#D9E3EB" stroke-width="1.5"/>
+    <text x="688" y="211" font-family="Microsoft YaHei, Arial, sans-serif" font-size="21" font-weight="700" fill="#A66A00">运营 · 环境异常审核</text>
+    <line x1="688" y1="229" x2="1192" y2="229" stroke="#D9E3EB" stroke-width="1.2"/>
+    <text x="688" y="264" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#17324D">规则触发并合并重复异常</text>
+    <text x="688" y="301" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#17324D">核对观测快照、来源与调查证据</text>
+    <text x="688" y="338" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#17324D">批准、驳回或修订处置方案</text>
+    <text x="688" y="390" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#52677A">查看内部工单或模拟动作回执</text>
+  </g>
+  <g id="system-boundaries">
+    <text x="64" y="468" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#0B1F33">路径边界</text>
+    <line x1="64" y1="484" x2="1216" y2="484" stroke="#D9E3EB" stroke-width="1.2"/>
+    <line x1="448" y1="502" x2="448" y2="574" stroke="#D9E3EB" stroke-width="1.2"/>
+    <line x1="832" y1="502" x2="832" y2="574" stroke="#D9E3EB" stroke-width="1.2"/>
+    <text x="64" y="518" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" font-weight="700" fill="#087F8C">确定性路径</text>
+    <text x="64" y="549" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#17324D">常规查询 · 采集 · 规则监测</text>
+    <text x="480" y="518" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" font-weight="700" fill="#087F8C">调查辅助</text>
+    <text x="480" y="549" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#17324D">只读 Agent · 有调用预算 · 引用证据</text>
+    <text x="864" y="518" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" font-weight="700" fill="#A66A00">动作边界</text>
+    <text x="864" y="549" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#17324D">版本审批 · 独立执行器 · 未知回执对账</text>
+    <rect x="64" y="592" width="1152" height="48" fill="#F0F5F8"/>
+    <text x="88" y="622" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#17324D">候选接入：真实 AQI（待授权）+ 模拟资源链；首期不对外发工单或控制设备</text>
+  </g>
+  <g id="page-footer">
+    <text x="64" y="681" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#708293">依据：Part II §1–3、§5</text>
+    <text x="1216" y="681" text-anchor="end" font-family="Arial, sans-serif" font-size="14" fill="#708293">01</text>
+  </g>
+</svg>

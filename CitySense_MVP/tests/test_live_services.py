@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 from citysense.db import Database
 from citysense.live_services import LOCAL_TZ
 from citysense.mock_data import course_bus_arrivals, course_facility_snapshot
-from citysense.service import CitySenseService
+from citysense.service import CitySenseService, ServiceError
 
 
 class LiveCityServiceTests(unittest.TestCase):
@@ -42,6 +42,54 @@ class LiveCityServiceTests(unittest.TestCase):
             self.assertNotIn("云棠广场停车场", exact["answer"])
             nearby = service.query_city("徐家汇附近有哪些停车场？", citizen=True, service_stub=True)
             self.assertIn("云棠广场停车场", nearby["answer"])
+
+    def test_course_queries_reject_explicit_outside_cities_and_clarify_unknown_places(self):
+        with tempfile.TemporaryDirectory() as directory:
+            service = CitySenseService(Database(Path(directory) / "test.sqlite3"))
+            for question, message in (
+                ("合肥市天气", "暂未覆盖合肥市"),
+                ("武汉市空气质量", "暂未覆盖武汉市"),
+                ("请问兰州市天气", "暂未覆盖兰州市"),
+                ("查一下宜昌市的气温", "暂未覆盖宜昌市"),
+                ("长沙市会下雨吗", "暂未覆盖长沙市"),
+                ("徐汇区和泸州市空气质量", "暂未覆盖泸州市"),
+                ("新中心的天气如何", "还不能确定"),
+                ("新城会下雨吗", "还不能确定"),
+                ("浦东机场的空气质量", "还不能确定"),
+                ("龙华区天气", "还不能确定"),
+                ("新城地铁到站", "还不能确定"),
+            ):
+                with self.subTest(question=question):
+                    result = service.query_city(question, citizen=True, service_stub=True, course_mode=True)
+                    self.assertIn(message, result["answer"])
+                    self.assertEqual(result["simulated_topics"], [])
+                    self.assertEqual(result["live_coverage"], [])
+            for question, topic in (
+                ("天气和空气质量", "air"),
+                ("接下来会下雨吗", "weather"),
+                ("上海市徐汇区天气", "weather"),
+                ("上海南站附近天气", "weather"),
+                ("请查一下，徐家汇附近的空气质量", "air"),
+                ("漕溪北路路况", "traffic"),
+            ):
+                with self.subTest(question=question):
+                    result = service.query_city(question, citizen=True, service_stub=True, course_mode=True)
+                    self.assertIn(topic, result["simulated_topics"])
+
+    def test_traffic_mock_source_uses_the_same_switch_for_queries_and_observations(self):
+        with tempfile.TemporaryDirectory() as directory:
+            service = CitySenseService(Database(Path(directory) / "test.sqlite3"), service_stub=True)
+            query = {"citizen": True, "service_stub": True, "course_mode": True}
+            source = "citysense-mock-traffic"
+            service.update_source(source, {"enabled": False, "reason": "测试暂时关闭路况样本"}, "admin")
+            result = service.query_city("漕溪北路路况", **query)
+            self.assertIn("暂不可用", result["answer"])
+            self.assertEqual(result["simulated_topics"], [])
+            with self.assertRaisesRegex(ServiceError, "数据源已停用"):
+                service.simulate_observation({"metric": "congestion_index", "value": 88}, "operator")
+            service.update_source(source, {"enabled": True, "reason": "测试恢复启用路况样本"}, "admin")
+            self.assertIn("traffic", service.query_city("漕溪北路路况", **query)["simulated_topics"])
+            self.assertTrue(service.simulate_observation({"metric": "congestion_index", "value": 88}, "operator")["event"])
 
     @patch.dict(os.environ, {
         "CITYSENSE_AMAP_KEY": "", "CITYSENSE_FACILITY_FEED_URL": "", "CITYSENSE_TRANSIT_FEED_URL": "",

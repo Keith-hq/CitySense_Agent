@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  <g id="page-header">
+    <text x="64" y="52" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#087F8C">09  /  USER FLOWS</text>
+    <text x="64" y="105" font-family="Microsoft YaHei, Arial, sans-serif" font-size="40" font-weight="700" fill="#0B1F33">用户流程与服务目标</text>
+    <text x="64" y="140" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#52677A">服务目标按用户可见结果计时，全部待 PoC 验收</text>
+  </g>
+  <g id="citizen-flow">
+    <text x="64" y="185" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#087F8C">市民 · 报修与追踪</text>
+    <rect x="64" y="202" width="126" height="54" fill="#F7F9FB" stroke="#D9E3EB" stroke-width="1.2"/>
+    <rect x="206" y="202" width="126" height="54" fill="#F7F9FB" stroke="#D9E3EB" stroke-width="1.2"/>
+    <rect x="348" y="202" width="126" height="54" fill="#F7F9FB" stroke="#D9E3EB" stroke-width="1.2"/>
+    <rect x="490" y="202" width="126" height="54" fill="#F7F9FB" stroke="#D9E3EB" stroke-width="1.2"/>
+    <text x="127" y="236" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">选区域 / 问题</text>
+    <text x="269" y="236" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">确认报告</text>
+    <text x="411" y="236" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">获取凭证</text>
+    <text x="553" y="236" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">查询进度</text>
+    <line x1="190" y1="229" x2="201" y2="229" stroke="#087F8C" stroke-width="2"/>
+    <line x1="332" y1="229" x2="343" y2="229" stroke="#087F8C" stroke-width="2"/>
+    <line x1="474" y1="229" x2="485" y2="229" stroke="#087F8C" stroke-width="2"/>
+  </g>
+  <g id="operator-flow">
+    <text x="64" y="300" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#A66A00">运营 · 异常审核</text>
+    <rect x="64" y="317" width="126" height="54" fill="#FFFFFF" stroke="#D9E3EB" stroke-width="1.2"/>
+    <rect x="206" y="317" width="126" height="54" fill="#FFFFFF" stroke="#D9E3EB" stroke-width="1.2"/>
+    <rect x="348" y="317" width="126" height="54" fill="#FFF3D6" stroke="#A66A00" stroke-width="1.2"/>
+    <rect x="490" y="317" width="126" height="54" fill="#FFFFFF" stroke="#D9E3EB" stroke-width="1.2"/>
+    <text x="127" y="351" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">待审队列</text>
+    <text x="269" y="351" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">核对证据</text>
+    <text x="411" y="351" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#A66A00">决策</text>
+    <text x="553" y="351" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">查看回执</text>
+    <line x1="190" y1="344" x2="201" y2="344" stroke="#087F8C" stroke-width="2"/>
+    <line x1="332" y1="344" x2="343" y2="344" stroke="#087F8C" stroke-width="2"/>
+    <line x1="474" y1="344" x2="485" y2="344" stroke="#087F8C" stroke-width="2"/>
+  </g>
+  <g id="service-targets">
+    <text x="64" y="423" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#0B1F33">服务目标 · 待验收</text>
+    <line x1="64" y1="440" x2="616" y2="440" stroke="#D9E3EB" stroke-width="1.2"/>
+    <text x="64" y="468" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">普通批量查询 P95</text>
+    <text x="616" y="468" text-anchor="end" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#087F8C">不超过 2 秒</text>
+    <line x1="64" y1="483" x2="616" y2="483" stroke="#D9E3EB" stroke-width="1"/>
+    <text x="64" y="511" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">调查请求显示状态与已有数据</text>
+    <text x="616" y="511" text-anchor="end" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#087F8C">不超过 3 秒</text>
+    <line x1="64" y1="526" x2="616" y2="526" stroke="#D9E3EB" stroke-width="1"/>
+    <text x="64" y="555" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">有效调查完成率 / 有效任务 P95</text>
+    <text x="64" y="582" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#A66A00">正常供应条件下 至少 90% / 不超过 60 秒</text>
+    <text x="64" y="611" font-family="Microsoft YaHei, Arial, sans-serif" font-size="15" fill="#52677A">超时、失败和降级均计入完成率分母</text>
+    <text x="64" y="640" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#A66A00">第一版 82% 自报置信度示例已移除，改看证据充分性</text>
+  </g>
+  <g id="approval-ui-mock">
+    <rect x="650" y="164" width="566" height="450" fill="#FFFFFF" stroke="#0B1F33" stroke-width="1.5"/>
+    <text x="674" y="198" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#0B1F33">待审事件 INC-021</text>
+    <text x="1188" y="198" text-anchor="end" font-family="Microsoft YaHei, Arial, sans-serif" font-size="15" font-weight="700" fill="#A66A00">MOCK</text>
+    <line x1="674" y1="213" x2="1192" y2="213" stroke="#D9E3EB" stroke-width="1.2"/>
+    <text x="674" y="242" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#52677A">观测事实 · 批准快照</text>
+    <text x="674" y="270" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">E-01 · 10:05 · MOCK-AIR-01 · PM2.5 68 μg/m³</text>
+    <text x="674" y="299" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">最新观测 10:10 · 67 μg/m³ · 来源与模拟标记可见</text>
+    <text x="674" y="333" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#52677A">缺少气象与排放证据，原因保持为待核实假设</text>
+    <line x1="674" y1="352" x2="1192" y2="352" stroke="#D9E3EB" stroke-width="1.2"/>
+    <text x="674" y="381" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#0B1F33">候选方案 v3 · 摘要 7ac921…</text>
+    <text x="674" y="408" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#52677A">有效至 10:18 · 内部核查工单（模拟）</text>
+    <text x="674" y="446" font-family="Microsoft YaHei, Arial, sans-serif" font-size="15" font-weight="700" fill="#52677A">确认该版本后，才可提交模拟动作</text>
+    <rect x="724" y="470" width="403" height="80" fill="#FFFFFF" stroke="#D9E3EB" stroke-width="1"/>
+    <image href="../images/approval_controls_crop.png" x="724" y="470" width="403" height="80" preserveAspectRatio="xMidYMid meet"/>
+    <text x="674" y="583" font-family="Microsoft YaHei, Arial, sans-serif" font-size="15" fill="#52677A">批准 / 驳回 / 修改；改动后须重新审核</text>
+  </g>
+  <g id="page-footer">
+    <text x="64" y="681" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#708293">来源：Part II §3、§8；性能数值为目标，不是测试结果</text>
+    <text x="1216" y="681" text-anchor="end" font-family="Arial, sans-serif" font-size="14" fill="#708293">09</text>
+  </g>
+</svg>

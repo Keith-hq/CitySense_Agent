@@ -17,6 +17,7 @@ from .staff_auth import SCHEMA as STAFF_SCHEMA
 REPORT_REGION = "上海 · 徐汇区"
 REPORT_EVENT_SUMMARY = "已收到市民报修。报修详情仅供运营处理。"
 REPORT_EVIDENCE_SUMMARY = "市民提交的报修记录，尚待现场核验。"
+COURSE_TRAFFIC_SOURCE_DETAIL = "控制课程市民端路况、运营模拟观测和对应的调查证据。"
 
 
 def utc_now() -> str:
@@ -349,6 +350,10 @@ class Database:
                 connection.execute("ALTER TABLE plans ADD COLUMN created_by TEXT NOT NULL DEFAULT '系统'")
             report_key_migrated = self._initialize_report_privacy(connection)
             self._seed(connection)
+            connection.execute(
+                "UPDATE sources SET detail=? WHERE id='citysense-mock-traffic' AND detail='模拟交通指数，仅用于课程演示'",
+                (COURSE_TRAFFIC_SOURCE_DETAIL,),
+            )
             connection.executemany(
                 "INSERT OR IGNORE INTO sources(id,name,kind,status,simulated,detail) VALUES(?,?,?,?,1,?)",
                 [
@@ -561,7 +566,7 @@ class Database:
             ("open-meteo-air", "Open-Meteo 空气质量", "external", "FALLBACK", 1, None, "尚未同步，上游空气质量数据等待刷新"),
             ("open-meteo-weather", "Open-Meteo 天气", "external", "FALLBACK", 1, None, "尚未同步，上游天气数据等待刷新"),
             ("citysense-mock-resources", "公共资源模拟源", "mock", "ONLINE", 1, minutes_ago(2), "模拟资源占用率，仅用于课程演示"),
-            ("citysense-mock-traffic", "交通模拟源", "mock", "ONLINE", 1, minutes_ago(1), "模拟交通指数，仅用于课程演示"),
+            ("citysense-mock-traffic", "交通模拟源", "mock", "ONLINE", 1, minutes_ago(1), COURSE_TRAFFIC_SOURCE_DETAIL),
             ("citysense-permit-fixture", "许可事件演示源", "fixture", "ONLINE", 1, minutes_ago(20), "静态样例，不代表真实市政记录"),
             ("citysense-citizen-reports", "市民报修记录", "citizen", "ONLINE", 0, now, "市民提交内容，未经现场核验"),
         ]

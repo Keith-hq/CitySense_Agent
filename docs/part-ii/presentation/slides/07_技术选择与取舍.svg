@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  <g id="page-header">
+    <text x="64" y="52" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#087F8C">07  /  TECHNOLOGY</text>
+    <text x="64" y="105" font-family="Microsoft YaHei, Arial, sans-serif" font-size="40" font-weight="700" fill="#0B1F33">技术选择与业务问题</text>
+    <text x="64" y="140" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#52677A">每个组件对应查询、审批、一致性或运维约束</text>
+  </g>
+  <g id="technology-table">
+    <rect x="64" y="174" width="1152" height="42" fill="#0B1F33"/>
+    <text x="84" y="202" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">实际设计问题</text>
+    <text x="350" y="202" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">本期提案</text>
+    <text x="710" y="202" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">替代代价与验证</text>
+    <rect x="64" y="216" width="1152" height="88" fill="#FFFFFF"/>
+    <rect x="64" y="304" width="1152" height="88" fill="#F7F9FB"/>
+    <rect x="64" y="392" width="1152" height="88" fill="#FFFFFF"/>
+    <rect x="64" y="480" width="1152" height="88" fill="#F7F9FB"/>
+    <line x1="330" y1="174" x2="330" y2="568" stroke="#D9E3EB" stroke-width="1.5"/>
+    <line x1="690" y1="174" x2="690" y2="568" stroke="#D9E3EB" stroke-width="1.5"/>
+    <line x1="64" y1="304" x2="1216" y2="304" stroke="#D9E3EB" stroke-width="1.5"/>
+    <line x1="64" y1="392" x2="1216" y2="392" stroke="#D9E3EB" stroke-width="1.5"/>
+    <line x1="64" y1="480" x2="1216" y2="480" stroke="#D9E3EB" stroke-width="1.5"/>
+    <rect x="64" y="174" width="1152" height="394" fill="none" stroke="#D9E3EB" stroke-width="1.5"/>
+
+    <text x="84" y="251" font-family="Microsoft YaHei, Arial, sans-serif" font-size="19" font-weight="700" fill="#17324D">市民与运营端</text>
+    <text x="350" y="248" font-family="Microsoft YaHei, Arial, sans-serif" font-size="19" font-weight="700" fill="#087F8C">React + TypeScript</text>
+    <text x="350" y="275" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#52677A">响应式 Web · 共享 DTO</text>
+    <text x="710" y="245" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">
+      <tspan x="710" dy="0">原生 App 会扩大首期维护面。</tspan>
+      <tspan x="710" dy="24">用市民报修和运营审核任务走查。</tspan>
+    </text>
+
+    <text x="84" y="339" font-family="Microsoft YaHei, Arial, sans-serif" font-size="19" font-weight="700" fill="#17324D">查询要快，调查可慢</text>
+    <text x="350" y="336" font-family="Microsoft YaHei, Arial, sans-serif" font-size="19" font-weight="700" fill="#087F8C">FastAPI 模块单体</text>
+    <text x="350" y="363" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#52677A">独立 Worker 承载后台任务</text>
+    <text x="710" y="333" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">
+      <tspan x="710" dy="0">同步调用 Agent 会拖住普通查询。</tspan>
+      <tspan x="710" dy="24">与 1 条观测/秒一起测负载隔离。</tspan>
+    </text>
+
+    <text x="84" y="427" font-family="Microsoft YaHei, Arial, sans-serif" font-size="19" font-weight="700" fill="#17324D">第一版多存储缺少负载依据</text>
+    <text x="350" y="424" font-family="Microsoft YaHei, Arial, sans-serif" font-size="19" font-weight="700" fill="#087F8C">PostgreSQL 单库起步</text>
+    <text x="350" y="451" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#52677A">观测 · 审批 · Job 持久化</text>
+    <text x="710" y="421" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">
+      <tspan x="710" dy="0">舍弃 pgvector / InfluxDB / Redis 组合。</tspan>
+      <tspan x="710" dy="24">代价是 I/O 竞争；压测后再扩展。</tspan>
+    </text>
+
+    <text x="84" y="515" font-family="Microsoft YaHei, Arial, sans-serif" font-size="19" font-weight="700" fill="#17324D">复杂调查需要补证据</text>
+    <text x="350" y="512" font-family="Microsoft YaHei, Arial, sans-serif" font-size="19" font-weight="700" fill="#087F8C">规则 / 固定工具优先</text>
+    <text x="350" y="539" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#52677A">Agent 只读并限次</text>
+    <text x="710" y="509" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">
+      <tspan x="710" dy="0">不赋予模型审批、数据库或动作凭据。</tspan>
+      <tspan x="710" dy="24">与固定流程在同案上比较实际收益。</tspan>
+    </text>
+  </g>
+  <g id="technology-summary">
+    <line x1="64" y1="606" x2="1216" y2="606" stroke="#D9E3EB" stroke-width="1.5"/>
+    <text x="64" y="636" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#0B1F33">运行方式</text>
+    <text x="174" y="636" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#17324D">Docker Compose · 外部模型与真实数据 API 待授权和 PoC 选型</text>
+  </g>
+  <g id="page-footer">
+    <text x="64" y="681" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#708293">来源：Part II §5.3、§6</text>
+    <text x="1216" y="681" text-anchor="end" font-family="Arial, sans-serif" font-size="14" fill="#708293">07</text>
+  </g>
+</svg>

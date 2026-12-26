@@ -22,6 +22,32 @@ class CitySenseServiceTests(unittest.TestCase):
     def tearDown(self):
         self.temp_dir.cleanup()
 
+    def test_course_approval_window_allows_a_class_pause_but_blocks_expired_approval(self):
+        for delay, allowed in ((timedelta(minutes=12), True), (timedelta(hours=25), False)):
+            with self.subTest(delay=delay):
+                report = self.service.submit_report({
+                    "issue_type": "照明设施", "location": "榆湾路口", "description": "这里的路灯一直不亮。",
+                    "confirmed": True, "idempotency_key": str(uuid.uuid4()),
+                }, "citizen")
+                event_id = report["event_id"]
+                plan = self.service.investigate(event_id, "operator")["plans"][0]
+                self.service.decide_plan(event_id, plan["id"], {
+                    "decision": "APPROVE", "expected_version": plan["version"],
+                }, "reviewer:test")
+                approved_at = datetime.now(timezone.utc) - delay
+                with self.db.transaction() as conn:
+                    conn.execute("UPDATE approvals SET decided_at=? WHERE plan_id=?", (approved_at.isoformat(), plan["id"]))
+                details = self.service.get_event(event_id)["plans"][0]
+                self.assertEqual(datetime.fromisoformat(details["approval_valid_until"]), approved_at + timedelta(days=1))
+                action = {"plan_id": plan["id"], "expected_version": plan["version"]}
+                if allowed:
+                    executed = self.service.execute_approved_plan(event_id, action, "operator", staff_approved=True)
+                    self.assertEqual(len(executed["event"]["work_orders"]), 1)
+                else:
+                    with self.assertRaisesRegex(ServiceError, "方案批准已失效"):
+                        self.service.execute_approved_plan(event_id, action, "operator", staff_approved=True)
+                    self.assertEqual(self.service.get_event(event_id)["work_orders"], [])
+
     def test_report_exceptions_keep_the_original_tracking_code_and_work_order(self):
         self.service = CitySenseService(self.db, service_stub=True)
         report = self.service.submit_report({
@@ -30,7 +56,12 @@ class CitySenseServiceTests(unittest.TestCase):
         }, "citizen")
         token = report["tracking_code"]
         event_id = report["event_id"]
-        first = self.service.investigate(event_id, "operator")["plans"][0]
+        self.service.investigate(event_id, "worker", queued=True)
+        automated = self.service.get_event(event_id)
+        manual = self.service.investigate(event_id, "operator", expected_plan_version=0)
+        self.assertEqual(manual["plans"], automated["plans"])
+        self.assertEqual(manual["investigation"]["id"], automated["investigation"]["id"])
+        first, = manual["plans"]
         self.service.decide_plan(event_id, first["id"], {
             "decision": "REJECT", "note": "需确认具体路灯位置", "expected_version": first["version"],
         }, "reviewer:test")

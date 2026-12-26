@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <marker id="flowArrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 Z" fill="#087F8C"/>
+    </marker>
+    <marker id="approvalArrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 Z" fill="#A66A00"/>
+    </marker>
+  </defs>
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  <g id="page-header">
+    <text x="64" y="52" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#087F8C">05  /  LOGICAL VIEW</text>
+    <text x="64" y="105" font-family="Microsoft YaHei, Arial, sans-serif" font-size="40" font-weight="700" fill="#0B1F33">逻辑架构与职责边界</text>
+    <text x="64" y="140" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#52677A">普通查询与规则监测走确定性路径；Agent 只辅助多源调查</text>
+  </g>
+  <g id="layer-labels">
+    <text x="64" y="195" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#52677A">用户任务</text>
+    <text x="64" y="300" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#52677A">同步 API</text>
+    <text x="64" y="410" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#52677A">后台 Worker</text>
+    <text x="64" y="525" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#52677A">数据与适配器</text>
+  </g>
+  <g id="user-layer">
+    <rect x="180" y="164" width="324" height="72" fill="#F7F9FB" stroke="#D9E3EB" stroke-width="1.5"/>
+    <rect x="516" y="164" width="324" height="72" fill="#F7F9FB" stroke="#D9E3EB" stroke-width="1.5"/>
+    <rect x="852" y="164" width="324" height="72" fill="#F7F9FB" stroke="#D9E3EB" stroke-width="1.5"/>
+    <text x="202" y="193" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="700" fill="#17324D">市民</text>
+    <text x="202" y="220" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#52677A">查询 · 报修 · 追踪</text>
+    <text x="538" y="193" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="700" fill="#17324D">运营人员</text>
+    <text x="538" y="220" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#52677A">核查 · 审批 · 跟踪</text>
+    <text x="874" y="193" font-family="Microsoft YaHei, Arial, sans-serif" font-size="22" font-weight="700" fill="#17324D">管理员</text>
+    <text x="874" y="220" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#52677A">来源 · 工具 · 权限</text>
+  </g>
+  <g id="api-layer">
+    <rect x="180" y="266" width="236" height="74" fill="#FFFFFF" stroke="#D9E3EB" stroke-width="1.5"/>
+    <rect x="428" y="266" width="236" height="74" fill="#FFFFFF" stroke="#D9E3EB" stroke-width="1.5"/>
+    <rect x="676" y="266" width="236" height="74" fill="#FFFFFF" stroke="#D9E3EB" stroke-width="1.5"/>
+    <rect x="924" y="266" width="252" height="74" fill="#FFFFFF" stroke="#D9E3EB" stroke-width="1.5"/>
+    <text x="198" y="296" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#0B1F33">身份与访问</text>
+    <text x="198" y="322" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#52677A">角色 · 辖区 · 归属</text>
+    <text x="446" y="296" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#0B1F33">查询与报修</text>
+    <text x="446" y="322" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#52677A">读观测 · 保存报告</text>
+    <text x="694" y="296" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#0B1F33">事件与审批</text>
+    <text x="694" y="322" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#52677A">版本 · 摘要 · 审计</text>
+    <text x="942" y="296" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#0B1F33">规则与配置</text>
+    <text x="942" y="322" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#52677A">采样 · 阈值 · 白名单</text>
+  </g>
+  <g id="worker-layer">
+    <rect x="180" y="370" width="236" height="84" fill="#F0F5F8" stroke="#D9E3EB" stroke-width="1.5"/>
+    <rect x="428" y="370" width="236" height="84" fill="#E6F4F2" stroke="#087F8C" stroke-width="1.5"/>
+    <rect x="676" y="370" width="236" height="84" fill="#FFFFFF" stroke="#D9E3EB" stroke-width="1.5"/>
+    <rect x="924" y="370" width="252" height="84" fill="#FFF3D6" stroke="#A66A00" stroke-width="1.5"/>
+    <text x="198" y="401" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#0B1F33">采集与规则</text>
+    <text x="198" y="429" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#52677A">定时更新 · 异常去重</text>
+    <text x="446" y="401" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#087F8C">只读调查 Agent</text>
+    <text x="446" y="429" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#52677A">多源证据 · 有界调用</text>
+    <text x="694" y="401" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#0B1F33">结果验证服务</text>
+    <text x="694" y="429" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#52677A">校验后保存证据与方案</text>
+    <text x="942" y="401" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#A66A00">受控动作执行器</text>
+    <text x="942" y="429" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#52677A">复核批准 · 幂等 · 对账</text>
+  </g>
+  <g id="data-layer">
+    <rect x="180" y="486" width="300" height="78" fill="#F7F9FB" stroke="#D9E3EB" stroke-width="1.5"/>
+    <rect x="492" y="486" width="300" height="78" fill="#F7F9FB" stroke="#D9E3EB" stroke-width="1.5"/>
+    <rect x="804" y="486" width="372" height="78" fill="#F7F9FB" stroke="#D9E3EB" stroke-width="1.5"/>
+    <text x="202" y="516" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#0B1F33">PostgreSQL</text>
+    <text x="202" y="542" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#52677A">观测 · 事件 · 审批 · Job</text>
+    <text x="514" y="516" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#0B1F33">Real / Mock 数据适配器</text>
+    <text x="514" y="542" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#52677A">统一来源与时间契约</text>
+    <text x="826" y="516" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#0B1F33">外部边界</text>
+    <text x="826" y="542" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#52677A">公共数据 · LLM · 模拟工单</text>
+  </g>
+  <g id="flow-annotations">
+    <line x1="118" y1="300" x2="162" y2="300" stroke="#087F8C" stroke-width="2" marker-end="url(#flowArrow)"/>
+    <text x="128" y="286" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#52677A">HTTPS</text>
+    <line x1="546" y1="340" x2="546" y2="362" stroke="#087F8C" stroke-width="2" marker-end="url(#flowArrow)"/>
+    <line x1="794" y1="340" x2="794" y2="362" stroke="#A66A00" stroke-width="2" marker-end="url(#approvalArrow)"/>
+    <line x1="546" y1="454" x2="546" y2="478" stroke="#087F8C" stroke-width="2" marker-end="url(#flowArrow)"/>
+    <line x1="794" y1="454" x2="794" y2="478" stroke="#087F8C" stroke-width="2" marker-end="url(#flowArrow)"/>
+    <line x1="1050" y1="454" x2="1050" y2="478" stroke="#A66A00" stroke-width="2" marker-end="url(#approvalArrow)"/>
+    <text x="64" y="603" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#0B1F33">常规查询直读数据，Agent 无审批或数据库凭据；动作只能由业务服务校验并触发</text>
+    <text x="64" y="632" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#52677A">候选调查预算：每任务最多 2 次模型调用、6 次只读工具、30 秒执行时间</text>
+  </g>
+  <g id="page-footer">
+    <text x="64" y="681" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#708293">来源：Part II §5、§7</text>
+    <text x="1216" y="681" text-anchor="end" font-family="Arial, sans-serif" font-size="14" fill="#708293">05</text>
+  </g>
+</svg>

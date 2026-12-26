@@ -441,10 +441,11 @@ function cityConditions() {
 
 function trafficBoard() {
   const sample = state.data.course_traffic;
+  const unavailable = state.data.course_traffic_enabled === false;
   return `<section class="surface city-board" aria-labelledby="traffic-title">
     <header class="section-heading"><div><h2 id="traffic-title">道路通行</h2>
-      <p class="board-context">${sample ? `${state.auth.course ? '徐汇区' : '路况样例'} · ${timeTag(sample.observed_at, false)} 更新` : '查询徐汇区主要道路的通行情况'}</p></div>
-      <button type="submit" form="query-form" formnovalidate class="button text-button" data-query="徐汇区路况">看全部路况 ${icon('arrow')}</button>
+      <p class="board-context">${sample ? `${state.auth.course ? '徐汇区' : '路况样例'} · ${timeTag(sample.observed_at, false)} 更新` : '徐汇区主要道路的通行情况'}</p></div>
+      ${unavailable ? '' : `<button type="submit" form="query-form" formnovalidate class="button text-button" data-query="徐汇区路况">看全部路况 ${icon('arrow')}</button>`}
     </header>
     ${sample ? `<ul class="traffic-list">${sample.roads.slice(0, 4).map(road =>
       `<li><button class="traffic-row" type="submit" form="query-form" formnovalidate data-query="${esc(road.name)}路况">
@@ -452,7 +453,7 @@ function trafficBoard() {
         <span class="road-state level-${Number(road.level)}">${esc(road.status)}</span>
         ${icon('arrow')}
       </button></li>`).join('')}</ul>` :
-      '<p class="board-empty">可输入道路名称，例如漕溪北路。</p>'}
+      `<p class="board-empty">${unavailable ? '路况暂不可用，请稍后再试。' : '可输入道路名称，例如漕溪北路。'}</p>`}
   </section>`;
 }
 
@@ -1217,7 +1218,10 @@ function requestModification(planId) {
 }
 
 async function investigate(eventId) {
-  const result = await api(`/api/events/${encodeURIComponent(eventId)}/investigations`, { method: 'POST', body: '{}' });
+  const expectedPlanVersion = state.detail?.plans?.[0]?.version ?? 0;
+  const result = await api(`/api/events/${encodeURIComponent(eventId)}/investigations`, {
+    method: 'POST', body: JSON.stringify({ expected_plan_version: expectedPlanVersion }),
+  });
   const sameEvent = state.drawer === 'event' && state.detail?.id === eventId;
   if (sameEvent) state.detail = result;
   await reload({ updateDrawer: sameEvent });

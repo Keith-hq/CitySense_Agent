@@ -225,8 +225,44 @@ OUTSIDE_CITY_QUERY = re.compile(
     r"香港|澳门|新加坡|北京市|杭州市|广州市|深圳市|南京市|苏州市|成都市|"
     r"黄浦区|静安区|长宁区|普陀区|虹口区|杨浦区|浦东新区|闵行区|宝山区|嘉定区|"
     r"金山区|松江区|青浦区|奉贤区|崇明区|"
-    r"(?:北京|杭州|广州|深圳|南京|苏州|成都)(?=的|天气|空气|地铁|公交|停车|路况|附近|场馆)"
+    r"(?:北京|杭州|广州|深圳|南京|苏州|成都|合肥|武汉)(?:市)?"
+    r"(?=的|今|明|后天|现在|会下雨|天气|空气|地铁|公交|停车|路况|附近|场馆|\s|$)"
 )
+REGION_QUERY_PREFIX = re.compile(
+    r"^(?:(?:请问|请帮我|帮我|想知道|我想查|我想看|我要查|查询|查一下|查|查看|想看|看看|我在|我们在|在|"
+    r"今天|明天|昨天|后天|现在|目前|当前|这几天|未来几小时|附近|周边|这附近|这边|这里|本区|"
+    r"最近|室外|户外|室内|本地|当地|请告诉我|请查询)|[\s：:])+"
+)
+REGION_SUBJECT = re.compile(
+    r"^([\u4e00-\u9fff]{2,14}?(?:自治州|新区|地区|省|市|区|县|镇))"
+    r"(?=的|\s|附近|周边|今|明|昨|后天|现|下|未来|最近|会|要|能|有|是否|空气|天气|气温|路况|公交|地铁|停车|场馆|水质|噪声|$)"
+)
+CONDITION_LOCATION = re.compile(r"^[\u4e00-\u9fff]{2,14}?(?:的|\s+)?(?=天气|气温|空气质量|空气状况|下雨|路况|地铁|公交)")
+TOPIC_START = re.compile(
+    r"^(?:天气|气温|空气|路况|交通|公交|地铁|预报|实时|本周|什么时候|怎么|如何|哪里|附近|"
+    r"会不会|会下雨|下雨|要不要|要下|有没有|可以|是否|该不该|接下来|未来)"
+)
+LOCAL_SCOPE = re.compile(
+    r"^(?:上海(?:市)?[·\s]*)?(?:徐汇(?:区)?|徐家汇|漕河泾|田林|龙华|华泾(?:镇)?|榆湾|青杉|云棠)(?![市省区县镇])"
+    r"|^上海(?:南站|体育场|游泳馆)"
+    r"|^上海(?:市)?(?=(?:的)?(?:天气|气温|空气|路况|交通|公交|地铁|停车|设施|今|明|周边|附近|$))"
+)
+
+
+def _scope_reply(question: str) -> str | None:
+    outside = OUTSIDE_CITY_QUERY.search(question)
+    if outside:
+        return f"暂未覆盖{outside[0]}的查询。这里提供上海徐汇区的城市信息。"
+    for part in re.split(r"[，。；、！？,:：;!?]|(?<=[区市县])[和与]|以及", question):
+        text = REGION_QUERY_PREFIX.sub("", part.strip())
+        if not text or LOCAL_SCOPE.match(text) or road_name(text):
+            continue
+        subject = REGION_SUBJECT.match(text)
+        if subject and subject[1].endswith(("市", "省", "县", "自治州")):
+            return f"暂未覆盖{subject[1]}的查询。这里提供上海徐汇区的城市信息。"
+        if subject or (not TOPIC_START.match(text) and CONDITION_LOCATION.match(text)):
+            return "还不能确定你想查的位置。请确认是否查询上海徐汇区，或补充这里的道路、站点或场所名称。"
+    return None
 
 PUBLIC_MONITORS = {
     "noise_level": ("噪声", "噪音", "安静吗", "吵吗"),
@@ -279,13 +315,13 @@ def _public_monitor_lines(question: str, readings: dict, stub_metrics: set[str])
 def summarize_city_query(
     question: str, observations: list[dict], forecast: dict | None, *, citizen: bool = False,
     live_services: LiveCityServices | None = None, traffic_enabled: bool = True, service_stub: bool = False,
-    stub_metrics: set[str] | None = None, course_mode: bool = False,
+    stub_metrics: set[str] | None = None, course_mode: bool = False, course_traffic_enabled: bool = True,
 ) -> dict:
     normalized = question.casefold()
-    outside = OUTSIDE_CITY_QUERY.search(normalized) if citizen else None
-    if outside:
+    scope_reply = _scope_reply(normalized) if citizen else None
+    if scope_reply:
         return {
-            "answer": f"暂未覆盖{outside[0]}的查询。这里提供上海徐汇区的城市信息。", "items": [],
+            "answer": scope_reply, "items": [],
             "forecast": None, "mode": "local", "simulated": False, "simulated_topics": [],
             "live_topics": [], "live_coverage": [], "parking_places": [],
         }
@@ -359,25 +395,26 @@ def summarize_city_query(
         if not wants_forecast or not any(term in normalized for term in FORECAST_ONLY_TERMS):
             if citizen:
                 if heading == "交通":
-                    if course_mode:
-                        course_lines = _course_traffic_lines(named_road or None, label="徐汇区路况")
-                        lines.extend(course_lines or [f"暂无{named_road}的路况，可查询徐汇区路况。"])
-                        if course_lines:
-                            simulated_topics.add("traffic")
-                    elif traffic_enabled and live_services:
-                        traffic_lines, current = live_services.traffic_lines(normalized)
-                        if current:
-                            lines.extend(traffic_lines)
-                            live_coverage.add("traffic")
-                        else:
-                            course_lines = _course_traffic_lines(named_road or None) if service_stub else []
-                            lines.extend(course_lines or traffic_lines)
-                            if course_lines:
-                                simulated_topics.add("traffic")
-                    else:
-                        lines.append("市民端路况服务暂时关闭，可到地图上查看。")
-                    if not course_mode:
+                    traffic_lines, current = ([], False)
+                    if not course_mode and traffic_enabled:
                         live_topics.append("traffic")
+                        if live_services:
+                            traffic_lines, current = live_services.traffic_lines(normalized)
+                    if current:
+                        lines.extend(traffic_lines)
+                        live_coverage.add("traffic")
+                    else:
+                        samples = service_stub and course_traffic_enabled
+                        course_lines = _course_traffic_lines(
+                            named_road or None, label="徐汇区路况" if course_mode else "徐汇区路况样例",
+                        ) if samples else []
+                        if course_lines:
+                            lines.extend(course_lines)
+                            simulated_topics.add("traffic")
+                        elif samples and named_road and not traffic_lines:
+                            lines.append(f"暂无{named_road}的路况。请核对道路名称，或查询徐汇区路况。")
+                        else:
+                            lines.extend(traffic_lines or ["市民端路况暂不可用，请稍后再试。"])
                 elif heading == "公共资源":
                     lines, links, parking_places, coverage, simulated = _citizen_facility_info(
                         normalized, live_services, service_stub=service_stub, course_mode=course_mode,

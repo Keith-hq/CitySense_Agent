@@ -249,8 +249,13 @@ class Handler(BaseHTTPRequestHandler):
                         snapshot["forecast"] = example["forecast"]
                     else:
                         snapshot["live_weather"] = service.live_services.current_weather()
-                    if SERVICE_STUB:
+                    traffic_enabled = SERVICE_STUB and any(
+                        row["id"] == "citysense-mock-traffic" and row["enabled"] for row in snapshot["sources"]
+                    )
+                    if traffic_enabled:
                         snapshot["course_traffic"] = course_traffic_snapshot(datetime.now(LOCAL_TZ))
+                    if COURSE_MODE:
+                        snapshot["course_traffic_enabled"] = traffic_enabled
                     snapshot["events"] = []
                     snapshot["rules"] = []
                     snapshot["sources"] = []
@@ -361,7 +366,10 @@ class Handler(BaseHTTPRequestHandler):
             parts = path.split("/")
             if len(parts) == 5 and parts[:3] == ["", "api", "events"] and parts[4] == "investigations":
                 self._require("operator")
-                return self._json(201, service.investigate(parts[3], actor))
+                expected_version = body.get("expected_plan_version")
+                if expected_version is not None and (type(expected_version) is not int or expected_version < 0):
+                    raise ServiceError("方案版本号无效。")
+                return self._json(201, service.investigate(parts[3], actor, expected_plan_version=expected_version))
             if len(parts) == 5 and parts[:3] == ["", "api", "events"] and parts[4] == "cause-verifications":
                 self._require("operator")
                 return self._json(201, service.record_cause_verification(parts[3], body, actor, demo=not self._staff_mode))

@@ -65,4 +65,4 @@ sequenceDiagram
 
 复测入口为[桌面与手机课程走查](../CitySense_MVP/tests/course_workflow.cjs)、[状态机与提醒回归](../CitySense_MVP/tests/test_service.py)及[课程启动与交付](course-delivery.md)。
 
-本轮通过 50 项自动化回归。1440 像素桌面和 390 像素手机浏览器均走通退回、补充、重新审批、返修、复验、结案，以及课程提醒发布和撤下。走查使用独立测试数据库。[手机返修进度](../output/CitySense_返修进度预览.png) · [桌面站内提醒](../output/CitySense_站内提醒预览.png)
+1440 像素桌面和 390 像素手机浏览器均走通退回、补充、重新审批、返修、复验、结案，以及课程提醒发布和撤下。走查使用独立测试数据库。[手机返修进度](evidence/repair-progress.png) · [桌面站内提醒](evidence/public-notice.png) · [最新验收对照](course-implementation-review.md)

@@ -1,0 +1,36 @@
+{
+  "scope": "automated_browser_walkthrough",
+  "browser": "150.0.7871.115",
+  "scenarios": [
+    {
+      "name": "指定对象和地区越界查询",
+      "viewport": 1440,
+      "passed": true,
+      "elapsed_ms": 474
+    },
+    {
+      "name": "紧急报修提交和进度查询",
+      "viewport": 1440,
+      "passed": true,
+      "elapsed_ms": 333
+    },
+    {
+      "name": "指定对象和地区越界查询",
+      "viewport": 390,
+      "passed": true,
+      "elapsed_ms": 449
+    },
+    {
+      "name": "紧急报修提交和进度查询",
+      "viewport": 390,
+      "passed": true,
+      "elapsed_ms": 288
+    },
+    {
+      "name": "审批后撤销数据源并拦截执行",
+      "viewport": 1440,
+      "passed": true,
+      "elapsed_ms": 1551
+    }
+  ]
+}

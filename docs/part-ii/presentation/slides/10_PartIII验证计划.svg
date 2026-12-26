@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <rect width="1280" height="720" fill="#FFFFFF"/>
+  <g id="page-header">
+    <text x="64" y="52" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" font-weight="700" fill="#087F8C">10  /  PART III</text>
+    <text x="64" y="105" font-family="Microsoft YaHei, Arial, sans-serif" font-size="40" font-weight="700" fill="#0B1F33">PoC 验证计划与待决项</text>
+    <text x="64" y="140" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" fill="#52677A">按风险安排实验；分工与阈值经团队确认后冻结</text>
+  </g>
+  <g id="poc-table">
+    <rect x="64" y="174" width="1152" height="42" fill="#0B1F33"/>
+    <text x="84" y="202" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">PoC / 任务</text>
+    <text x="340" y="202" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">主要实验</text>
+    <text x="720" y="202" font-family="Microsoft YaHei, Arial, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF">决策证据</text>
+    <rect x="64" y="216" width="1152" height="86" fill="#FFFFFF"/>
+    <rect x="64" y="302" width="1152" height="86" fill="#F7F9FB"/>
+    <rect x="64" y="388" width="1152" height="86" fill="#FFFFFF"/>
+    <rect x="64" y="474" width="1152" height="86" fill="#F7F9FB"/>
+    <line x1="320" y1="174" x2="320" y2="560" stroke="#D9E3EB" stroke-width="1.5"/>
+    <line x1="700" y1="174" x2="700" y2="560" stroke="#D9E3EB" stroke-width="1.5"/>
+    <line x1="64" y1="302" x2="1216" y2="302" stroke="#D9E3EB" stroke-width="1.2"/>
+    <line x1="64" y1="388" x2="1216" y2="388" stroke="#D9E3EB" stroke-width="1.2"/>
+    <line x1="64" y1="474" x2="1216" y2="474" stroke="#D9E3EB" stroke-width="1.2"/>
+    <rect x="64" y="174" width="1152" height="386" fill="none" stroke="#D9E3EB" stroke-width="1.5"/>
+
+    <text x="84" y="254" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#087F8C">P1 · 负载与资源</text>
+    <text x="340" y="246" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#17324D">
+      <tspan x="340" dy="0">50 QPS 混合请求 + 1 条观测/秒</tspan>
+      <tspan x="340" dy="23">+ 2 并发调查，持续压测</tspan>
+    </text>
+    <text x="720" y="246" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#17324D">
+      <tspan x="720" dy="0">API 与浏览器 P95、错误率、</tspan>
+      <tspan x="720" dy="23">RSS、连接等待与任务积压</tspan>
+    </text>
+
+    <text x="84" y="340" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#A66A00">P2 · 审批恢复</text>
+    <text x="340" y="332" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#17324D">
+      <tspan x="340" dy="0">旧版本、重复批准、未知回执、</tspan>
+      <tspan x="340" dy="23">发送前租约失效与崩溃注入</tspan>
+    </text>
+    <text x="720" y="332" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#17324D">
+      <tspan x="720" dy="0">无未授权动作；UNKNOWN 先对账；</tspan>
+      <tspan x="720" dy="23">重放遵守适配器幂等契约</tspan>
+    </text>
+
+    <text x="84" y="426" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#087F8C">P3 · 调查增益</text>
+    <text x="340" y="418" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#17324D">
+      <tspan x="340" dy="0">同案盲评固定流程与有界 Agent；</tspan>
+      <tspan x="340" dy="23">报告完成率、时延、修订量和成本</tspan>
+    </text>
+    <text x="720" y="418" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#17324D">
+      <tspan x="720" dy="0">较基线提升用户任务表现，且</tspan>
+      <tspan x="720" dy="23">事实有证据支持；无收益则简化</tspan>
+    </text>
+
+    <text x="84" y="512" font-family="Microsoft YaHei, Arial, sans-serif" font-size="20" font-weight="700" fill="#A66A00">P4 / P5 · 质量与使用</text>
+    <text x="340" y="504" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#17324D">
+      <tspan x="340" dy="0">标注事件留出集、异机恢复、</tspan>
+      <tspan x="340" dy="23">市民与运营任务走查</tspan>
+    </text>
+    <text x="720" y="504" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#17324D">
+      <tspan x="720" dy="0">precision / recall 区间、RPO/RTO、</tspan>
+      <tspan x="720" dy="23">成功率与误操作记录</tspan>
+    </text>
+  </g>
+  <g id="open-questions">
+    <rect x="64" y="584" width="1152" height="54" fill="#FFF3D6"/>
+    <text x="86" y="618" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" font-weight="700" fill="#A66A00">待团队确认</text>
+    <text x="234" y="618" font-family="Microsoft YaHei, Arial, sans-serif" font-size="17" fill="#17324D">数据授权与负载待确认 · 第一版建议负责人尚未团队核认</text>
+  </g>
+  <g id="page-footer">
+    <text x="64" y="681" font-family="Microsoft YaHei, Arial, sans-serif" font-size="14" fill="#708293">来源：Part II §9 · 所有验收阈值均为提案</text>
+    <text x="1216" y="681" text-anchor="end" font-family="Arial, sans-serif" font-size="14" fill="#708293">10</text>
+  </g>
+</svg>

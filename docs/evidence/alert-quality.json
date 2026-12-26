@@ -1,0 +1,1778 @@
+{
+  "protocol": "Frozen synthetic evaluation windows with separate scenario labels, four 10-minute samples per window.",
+  "fixture_sha256": "d8c74073e1098fc722592af6daeb393cb78e594b98389740c85c42e93b86f982",
+  "rule": {
+    "all": {
+      "windows": 100,
+      "tp": 43,
+      "fp": 18,
+      "fn": 7,
+      "tn": 32,
+      "precision": {
+        "value": 0.7049,
+        "wilson_95": [
+          0.5811,
+          0.8045
+        ]
+      },
+      "recall": {
+        "value": 0.86,
+        "wilson_95": [
+          0.7381,
+          0.9305
+        ]
+      }
+    },
+    "air": {
+      "windows": 34,
+      "tp": 14,
+      "fp": 6,
+      "fn": 3,
+      "tn": 11,
+      "precision": {
+        "value": 0.7,
+        "wilson_95": [
+          0.481,
+          0.8545
+        ]
+      },
+      "recall": {
+        "value": 0.8235,
+        "wilson_95": [
+          0.5897,
+          0.9381
+        ]
+      }
+    },
+    "traffic": {
+      "windows": 34,
+      "tp": 15,
+      "fp": 6,
+      "fn": 2,
+      "tn": 11,
+      "precision": {
+        "value": 0.7143,
+        "wilson_95": [
+          0.5004,
+          0.8619
+        ]
+      },
+      "recall": {
+        "value": 0.8824,
+        "wilson_95": [
+          0.6566,
+          0.9671
+        ]
+      }
+    },
+    "resources": {
+      "windows": 32,
+      "tp": 14,
+      "fp": 6,
+      "fn": 2,
+      "tn": 10,
+      "precision": {
+        "value": 0.7,
+        "wilson_95": [
+          0.481,
+          0.8545
+        ]
+      },
+      "recall": {
+        "value": 0.875,
+        "wilson_95": [
+          0.6398,
+          0.965
+        ]
+      }
+    }
+  },
+  "two_consecutive_counterfactual": {
+    "all": {
+      "windows": 100,
+      "tp": 33,
+      "fp": 6,
+      "fn": 17,
+      "tn": 44,
+      "precision": {
+        "value": 0.8462,
+        "wilson_95": [
+          0.7027,
+          0.9275
+        ]
+      },
+      "recall": {
+        "value": 0.66,
+        "wilson_95": [
+          0.5215,
+          0.7756
+        ]
+      }
+    },
+    "air": {
+      "windows": 34,
+      "tp": 11,
+      "fp": 2,
+      "fn": 6,
+      "tn": 15,
+      "precision": {
+        "value": 0.8462,
+        "wilson_95": [
+          0.5776,
+          0.9567
+        ]
+      },
+      "recall": {
+        "value": 0.6471,
+        "wilson_95": [
+          0.413,
+          0.8269
+        ]
+      }
+    },
+    "traffic": {
+      "windows": 34,
+      "tp": 11,
+      "fp": 2,
+      "fn": 6,
+      "tn": 15,
+      "precision": {
+        "value": 0.8462,
+        "wilson_95": [
+          0.5776,
+          0.9567
+        ]
+      },
+      "recall": {
+        "value": 0.6471,
+        "wilson_95": [
+          0.413,
+          0.8269
+        ]
+      }
+    },
+    "resources": {
+      "windows": 32,
+      "tp": 11,
+      "fp": 2,
+      "fn": 5,
+      "tn": 14,
+      "precision": {
+        "value": 0.8462,
+        "wilson_95": [
+          0.5776,
+          0.9567
+        ]
+      },
+      "recall": {
+        "value": 0.6875,
+        "wilson_95": [
+          0.444,
+          0.8584
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "AIR-01",
+      "domain": "air",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        96.0,
+        106.0,
+        109.0,
+        107.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "AIR-02",
+      "domain": "air",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        97.0,
+        98.0,
+        106.0,
+        106.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 3,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "AIR-03",
+      "domain": "air",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        107.0,
+        109.0,
+        104.0,
+        96.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 1,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "AIR-04",
+      "domain": "air",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        91.0,
+        107.0,
+        107.0,
+        97.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "AIR-05",
+      "domain": "air",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        96.0,
+        105.0,
+        110.0,
+        106.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "AIR-06",
+      "domain": "air",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        97.0,
+        98.0,
+        107.0,
+        105.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 3,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "AIR-07",
+      "domain": "air",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        108.0,
+        108.0,
+        105.0,
+        96.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 1,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "AIR-08",
+      "domain": "air",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        91.0,
+        106.0,
+        108.0,
+        97.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "AIR-09",
+      "domain": "air",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        96.0,
+        106.0,
+        109.0,
+        107.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "AIR-10",
+      "domain": "air",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        97.0,
+        98.0,
+        106.0,
+        106.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 3,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "AIR-11",
+      "domain": "air",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        107.0,
+        109.0,
+        104.0,
+        96.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 1,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "AIR-12",
+      "domain": "air",
+      "scenario": "confirmed_brief",
+      "expected_alert": true,
+      "readings": [
+        94.0,
+        107.0,
+        95.0,
+        96.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "AIR-13",
+      "domain": "air",
+      "scenario": "confirmed_brief",
+      "expected_alert": true,
+      "readings": [
+        96.0,
+        97.0,
+        108.0,
+        95.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 3,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "AIR-14",
+      "domain": "air",
+      "scenario": "confirmed_brief",
+      "expected_alert": true,
+      "readings": [
+        95.0,
+        96.0,
+        98.0,
+        106.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 4,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "AIR-15",
+      "domain": "air",
+      "scenario": "confirmed_underreported",
+      "expected_alert": true,
+      "readings": [
+        93.0,
+        96.0,
+        98.0,
+        97.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "AIR-16",
+      "domain": "air",
+      "scenario": "confirmed_underreported",
+      "expected_alert": true,
+      "readings": [
+        98.0,
+        100.0,
+        97.0,
+        96.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "AIR-17",
+      "domain": "air",
+      "scenario": "confirmed_underreported",
+      "expected_alert": true,
+      "readings": [
+        92.0,
+        95.0,
+        100.0,
+        98.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "AIR-18",
+      "domain": "air",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        88.0,
+        91.0,
+        94.0,
+        90.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "AIR-19",
+      "domain": "air",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        92.0,
+        94.0,
+        96.0,
+        92.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "AIR-20",
+      "domain": "air",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        90.0,
+        93.0,
+        95.0,
+        93.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "AIR-21",
+      "domain": "air",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        88.0,
+        91.0,
+        94.0,
+        90.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "AIR-22",
+      "domain": "air",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        92.0,
+        94.0,
+        96.0,
+        92.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "AIR-23",
+      "domain": "air",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        90.0,
+        93.0,
+        95.0,
+        93.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "AIR-24",
+      "domain": "air",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        88.0,
+        91.0,
+        94.0,
+        90.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "AIR-25",
+      "domain": "air",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        92.0,
+        94.0,
+        96.0,
+        92.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "AIR-26",
+      "domain": "air",
+      "scenario": "sensor_spike",
+      "expected_alert": false,
+      "readings": [
+        94.0,
+        108.0,
+        95.0,
+        96.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "AIR-27",
+      "domain": "air",
+      "scenario": "sensor_spike",
+      "expected_alert": false,
+      "readings": [
+        96.0,
+        97.0,
+        106.0,
+        93.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 3,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "AIR-28",
+      "domain": "air",
+      "scenario": "sensor_spike",
+      "expected_alert": false,
+      "readings": [
+        105.0,
+        93.0,
+        94.0,
+        96.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 1,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "AIR-29",
+      "domain": "air",
+      "scenario": "sensor_spike",
+      "expected_alert": false,
+      "readings": [
+        94.0,
+        96.0,
+        98.0,
+        106.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 4,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "AIR-30",
+      "domain": "air",
+      "scenario": "drift_without_incident",
+      "expected_alert": false,
+      "readings": [
+        94.0,
+        102.0,
+        104.0,
+        103.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "AIR-31",
+      "domain": "air",
+      "scenario": "drift_without_incident",
+      "expected_alert": false,
+      "readings": [
+        92.0,
+        103.0,
+        104.0,
+        98.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "AIR-32",
+      "domain": "air",
+      "scenario": "normal_boundary",
+      "expected_alert": false,
+      "readings": [
+        98.0,
+        100.0,
+        99.0,
+        97.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "AIR-33",
+      "domain": "air",
+      "scenario": "normal_boundary",
+      "expected_alert": false,
+      "readings": [
+        100.0,
+        98.0,
+        100.0,
+        99.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "AIR-34",
+      "domain": "air",
+      "scenario": "normal_boundary",
+      "expected_alert": false,
+      "readings": [
+        99.0,
+        98.0,
+        99.0,
+        100.0
+      ],
+      "threshold": 100.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-01",
+      "domain": "traffic",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        71.0,
+        81.0,
+        84.0,
+        82.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "TRF-02",
+      "domain": "traffic",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        72.0,
+        73.0,
+        81.0,
+        81.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 3,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "TRF-03",
+      "domain": "traffic",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        82.0,
+        84.0,
+        79.0,
+        71.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 1,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "TRF-04",
+      "domain": "traffic",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        66.0,
+        82.0,
+        82.0,
+        72.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "TRF-05",
+      "domain": "traffic",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        71.0,
+        80.0,
+        85.0,
+        81.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "TRF-06",
+      "domain": "traffic",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        72.0,
+        73.0,
+        82.0,
+        80.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 3,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "TRF-07",
+      "domain": "traffic",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        83.0,
+        83.0,
+        80.0,
+        71.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 1,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "TRF-08",
+      "domain": "traffic",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        66.0,
+        81.0,
+        83.0,
+        72.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "TRF-09",
+      "domain": "traffic",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        71.0,
+        81.0,
+        84.0,
+        82.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "TRF-10",
+      "domain": "traffic",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        72.0,
+        73.0,
+        81.0,
+        81.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 3,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "TRF-11",
+      "domain": "traffic",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        82.0,
+        84.0,
+        79.0,
+        71.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 1,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "TRF-12",
+      "domain": "traffic",
+      "scenario": "confirmed_brief",
+      "expected_alert": true,
+      "readings": [
+        69.0,
+        82.0,
+        70.0,
+        71.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-13",
+      "domain": "traffic",
+      "scenario": "confirmed_brief",
+      "expected_alert": true,
+      "readings": [
+        71.0,
+        72.0,
+        83.0,
+        70.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 3,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-14",
+      "domain": "traffic",
+      "scenario": "confirmed_brief",
+      "expected_alert": true,
+      "readings": [
+        70.0,
+        71.0,
+        73.0,
+        81.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 4,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-15",
+      "domain": "traffic",
+      "scenario": "confirmed_brief",
+      "expected_alert": true,
+      "readings": [
+        69.0,
+        82.0,
+        70.0,
+        71.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-16",
+      "domain": "traffic",
+      "scenario": "confirmed_underreported",
+      "expected_alert": true,
+      "readings": [
+        68.0,
+        71.0,
+        73.0,
+        72.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-17",
+      "domain": "traffic",
+      "scenario": "confirmed_underreported",
+      "expected_alert": true,
+      "readings": [
+        73.0,
+        75.0,
+        72.0,
+        71.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-18",
+      "domain": "traffic",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        63.0,
+        66.0,
+        69.0,
+        65.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-19",
+      "domain": "traffic",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        67.0,
+        69.0,
+        71.0,
+        67.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-20",
+      "domain": "traffic",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        65.0,
+        68.0,
+        70.0,
+        68.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-21",
+      "domain": "traffic",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        63.0,
+        66.0,
+        69.0,
+        65.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-22",
+      "domain": "traffic",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        67.0,
+        69.0,
+        71.0,
+        67.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-23",
+      "domain": "traffic",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        65.0,
+        68.0,
+        70.0,
+        68.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-24",
+      "domain": "traffic",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        63.0,
+        66.0,
+        69.0,
+        65.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-25",
+      "domain": "traffic",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        67.0,
+        69.0,
+        71.0,
+        67.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-26",
+      "domain": "traffic",
+      "scenario": "sensor_spike",
+      "expected_alert": false,
+      "readings": [
+        69.0,
+        83.0,
+        70.0,
+        71.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-27",
+      "domain": "traffic",
+      "scenario": "sensor_spike",
+      "expected_alert": false,
+      "readings": [
+        71.0,
+        72.0,
+        81.0,
+        68.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 3,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-28",
+      "domain": "traffic",
+      "scenario": "sensor_spike",
+      "expected_alert": false,
+      "readings": [
+        80.0,
+        68.0,
+        69.0,
+        71.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 1,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-29",
+      "domain": "traffic",
+      "scenario": "sensor_spike",
+      "expected_alert": false,
+      "readings": [
+        69.0,
+        71.0,
+        73.0,
+        81.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 4,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-30",
+      "domain": "traffic",
+      "scenario": "drift_without_incident",
+      "expected_alert": false,
+      "readings": [
+        69.0,
+        77.0,
+        79.0,
+        78.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "TRF-31",
+      "domain": "traffic",
+      "scenario": "drift_without_incident",
+      "expected_alert": false,
+      "readings": [
+        67.0,
+        78.0,
+        79.0,
+        73.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "TRF-32",
+      "domain": "traffic",
+      "scenario": "normal_boundary",
+      "expected_alert": false,
+      "readings": [
+        73.0,
+        75.0,
+        74.0,
+        72.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-33",
+      "domain": "traffic",
+      "scenario": "normal_boundary",
+      "expected_alert": false,
+      "readings": [
+        75.0,
+        73.0,
+        75.0,
+        74.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "TRF-34",
+      "domain": "traffic",
+      "scenario": "normal_boundary",
+      "expected_alert": false,
+      "readings": [
+        74.0,
+        73.0,
+        74.0,
+        75.0
+      ],
+      "threshold": 75.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "RES-01",
+      "domain": "resources",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        86.0,
+        96.0,
+        99.0,
+        97.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "RES-02",
+      "domain": "resources",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        87.0,
+        88.0,
+        96.0,
+        96.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 3,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "RES-03",
+      "domain": "resources",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        97.0,
+        99.0,
+        94.0,
+        86.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 1,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "RES-04",
+      "domain": "resources",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        81.0,
+        97.0,
+        97.0,
+        87.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "RES-05",
+      "domain": "resources",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        86.0,
+        95.0,
+        100.0,
+        96.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "RES-06",
+      "domain": "resources",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        87.0,
+        88.0,
+        97.0,
+        95.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 3,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "RES-07",
+      "domain": "resources",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        98.0,
+        98.0,
+        95.0,
+        86.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 1,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "RES-08",
+      "domain": "resources",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        81.0,
+        96.0,
+        98.0,
+        87.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "RES-09",
+      "domain": "resources",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        86.0,
+        96.0,
+        99.0,
+        97.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "RES-10",
+      "domain": "resources",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        87.0,
+        88.0,
+        96.0,
+        96.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 3,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "RES-11",
+      "domain": "resources",
+      "scenario": "confirmed_sustained",
+      "expected_alert": true,
+      "readings": [
+        97.0,
+        99.0,
+        94.0,
+        86.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 1,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "RES-12",
+      "domain": "resources",
+      "scenario": "confirmed_brief",
+      "expected_alert": true,
+      "readings": [
+        84.0,
+        97.0,
+        85.0,
+        86.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "RES-13",
+      "domain": "resources",
+      "scenario": "confirmed_brief",
+      "expected_alert": true,
+      "readings": [
+        86.0,
+        87.0,
+        98.0,
+        85.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 3,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "RES-14",
+      "domain": "resources",
+      "scenario": "confirmed_brief",
+      "expected_alert": true,
+      "readings": [
+        85.0,
+        86.0,
+        88.0,
+        96.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 4,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "RES-15",
+      "domain": "resources",
+      "scenario": "confirmed_underreported",
+      "expected_alert": true,
+      "readings": [
+        83.0,
+        86.0,
+        88.0,
+        87.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "RES-16",
+      "domain": "resources",
+      "scenario": "confirmed_underreported",
+      "expected_alert": true,
+      "readings": [
+        88.0,
+        90.0,
+        87.0,
+        86.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "RES-17",
+      "domain": "resources",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        78.0,
+        81.0,
+        84.0,
+        80.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "RES-18",
+      "domain": "resources",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        82.0,
+        84.0,
+        86.0,
+        82.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "RES-19",
+      "domain": "resources",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        80.0,
+        83.0,
+        85.0,
+        83.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "RES-20",
+      "domain": "resources",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        78.0,
+        81.0,
+        84.0,
+        80.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "RES-21",
+      "domain": "resources",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        82.0,
+        84.0,
+        86.0,
+        82.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "RES-22",
+      "domain": "resources",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        80.0,
+        83.0,
+        85.0,
+        83.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "RES-23",
+      "domain": "resources",
+      "scenario": "normal",
+      "expected_alert": false,
+      "readings": [
+        78.0,
+        81.0,
+        84.0,
+        80.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "RES-24",
+      "domain": "resources",
+      "scenario": "sensor_spike",
+      "expected_alert": false,
+      "readings": [
+        84.0,
+        98.0,
+        85.0,
+        86.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "RES-25",
+      "domain": "resources",
+      "scenario": "sensor_spike",
+      "expected_alert": false,
+      "readings": [
+        86.0,
+        87.0,
+        96.0,
+        83.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 3,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "RES-26",
+      "domain": "resources",
+      "scenario": "sensor_spike",
+      "expected_alert": false,
+      "readings": [
+        95.0,
+        83.0,
+        84.0,
+        86.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 1,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "RES-27",
+      "domain": "resources",
+      "scenario": "sensor_spike",
+      "expected_alert": false,
+      "readings": [
+        84.0,
+        86.0,
+        88.0,
+        96.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 4,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "RES-28",
+      "domain": "resources",
+      "scenario": "drift_without_incident",
+      "expected_alert": false,
+      "readings": [
+        84.0,
+        92.0,
+        94.0,
+        93.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "RES-29",
+      "domain": "resources",
+      "scenario": "drift_without_incident",
+      "expected_alert": false,
+      "readings": [
+        82.0,
+        93.0,
+        94.0,
+        88.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": true,
+      "first_rule_alert_sample": 2,
+      "two_consecutive_alert": true
+    },
+    {
+      "id": "RES-30",
+      "domain": "resources",
+      "scenario": "normal_boundary",
+      "expected_alert": false,
+      "readings": [
+        88.0,
+        90.0,
+        89.0,
+        87.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "RES-31",
+      "domain": "resources",
+      "scenario": "normal_boundary",
+      "expected_alert": false,
+      "readings": [
+        90.0,
+        88.0,
+        90.0,
+        89.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    },
+    {
+      "id": "RES-32",
+      "domain": "resources",
+      "scenario": "normal_boundary",
+      "expected_alert": false,
+      "readings": [
+        89.0,
+        88.0,
+        89.0,
+        90.0
+      ],
+      "threshold": 90.0,
+      "rule_alert": false,
+      "first_rule_alert_sample": null,
+      "two_consecutive_alert": false
+    }
+  ]
+}

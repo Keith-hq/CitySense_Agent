@@ -22,6 +22,12 @@ async function walkthrough(page, width) {
   const drawer = page.locator('#drawer');
   const modal = page.locator('#modal-root');
   const answer = page.getByRole('article', { name: '查询结果' });
+  const ask = async question => {
+    await page.locator('#city-question').fill(question);
+    await button('查询').click();
+    await answer.waitFor();
+    return answer.innerText();
+  };
   const snapshot = async name => {
     if (screenshots) await page.screenshot({ path: path.join(screenshots, `${name}-${width}.png`) });
   };
@@ -31,6 +37,27 @@ async function walkthrough(page, width) {
   assert.equal(await button('工作人员登录').count(), 0);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
   await snapshot('home');
+  assert.match(await ask('合肥市天气'), /暂未覆盖合肥市/);
+  assert.match(await ask('武汉市空气质量'), /暂未覆盖武汉市/);
+  assert.match(await ask('新中心的天气'), /还不能确定/);
+  await button('收起结果').click();
+  if (width === 1440) {
+    const switchSource = async reason => {
+      await button('管理员').click();
+      await page.locator('[data-source-toggle="citysense-mock-traffic"]').click();
+      await modal.getByLabel('变更原因', { exact: true }).fill(reason);
+      await button('保存配置').click();
+      await modal.waitFor({ state: 'hidden' });
+      await button('市民').click();
+    };
+    await switchSource('课程走查停用交通模拟源。');
+    await page.getByText('路况暂不可用，请稍后再试。', { exact: true }).waitFor();
+    assert.equal(await page.locator('.traffic-row').count(), 0);
+    assert.match(await ask('漕溪北路路况'), /暂不可用/);
+    await button('收起结果').click();
+    await switchSource('课程走查恢复交通模拟源。');
+    await page.locator('.traffic-row').first().waitFor();
+  }
   const roadway = page.locator('.traffic-row').first();
   const roadText = await roadway.locator('strong').innerText();
   const roadStatus = await roadway.locator('.road-state').innerText();

@@ -163,13 +163,13 @@ CitySense_Agent/
 └── README.md
 ```
 
-启动、数据配置和测试说明见 [MVP README](CitySense_MVP/README.md) 与 [中文使用说明](CitySense_MVP/使用说明.md)。12 个用例的对应实现见 [需求覆盖与验收](docs/srs-implementation.md)。
+启动、数据配置和测试说明见 [MVP README](CitySense_MVP/README.md) 与 [中文使用说明](CitySense_MVP/使用说明.md)。12 个用例的对应实现见 [需求覆盖与验收](docs/srs-implementation.md)。当前架构决策、课程告警评测和答辩材料见[课程实现与验收对照](docs/course-implementation-review.md)。
 
 试点的数据接入、身份权限、隐私边界和上线门槛见 [`docs/part-iii-pilot-readiness.md`](docs/part-iii-pilot-readiness.md)。其中保留期限为待负责人批准的建议值，数据源条款和配额仍需上线前核验。
 
 ### 当前 MVP 已实现
 
-- 市民端使用上海官方分区空气质量报告、高德天气实况和路况，以及 Open-Meteo 天气预报。高德已开通的能力可查询路线和预估用时。停车余位、场馆订场和实时公交可从页面进入对应服务。
+- 默认课程版用本机样例展示天气、空气、路况、停车、场馆和公交，支持按地区和指定对象分流。工作人员模式可连接现有授权来源。
 - 运营端可查看触发记录、调查证据、缺口及人工接管原因，审核后创建本地工单并记录核验结案。市民可凭编号查看进度。SQLite 保存业务状态和审计记录。
 - 课程模式提供本机角色切换。工作人员模式提供独立账号和服务端分权。本地 Qwen 可选择下一项只读核验，规则流程和人工审核独立运行。
 
