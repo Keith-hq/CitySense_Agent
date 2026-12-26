@@ -2,6 +2,7 @@ __pycache__/
 *.py[cod]
 instance/
 *.sqlite3
+*.report-key
 *.db
 .env
 *.local.json

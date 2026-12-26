@@ -1,12 +1,22 @@
 from __future__ import annotations
 
+import hmac
 import json
 import os
+import secrets
 import sqlite3
+import tempfile
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterator
+
+from .staff_auth import SCHEMA as STAFF_SCHEMA
+
+
+REPORT_REGION = "上海 · 徐汇区"
+REPORT_EVENT_SUMMARY = "已收到市民报修。报修详情仅供运营处理。"
+REPORT_EVIDENCE_SUMMARY = "市民提交的报修记录，尚待现场核验。"
 
 
 def utc_now() -> str:
@@ -34,10 +44,36 @@ CREATE TABLE IF NOT EXISTS sources (
     name TEXT NOT NULL,
     kind TEXT NOT NULL,
     status TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
     simulated INTEGER NOT NULL DEFAULT 0,
     last_sync TEXT,
     detail TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS action_tools (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    detail TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS system_settings (
+    id TEXT PRIMARY KEY,
+    config_version INTEGER NOT NULL DEFAULT 1,
+    allow_simulated_evidence INTEGER NOT NULL DEFAULT 1,
+    updated_at TEXT NOT NULL,
+    updated_by TEXT NOT NULL DEFAULT '系统'
+);
+CREATE TABLE IF NOT EXISTS configuration_changes (
+    id TEXT PRIMARY KEY,
+    config_version INTEGER NOT NULL,
+    category TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    previous_value TEXT NOT NULL,
+    new_value TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS configuration_changes_version ON configuration_changes(config_version DESC);
 CREATE TABLE IF NOT EXISTS rules (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -64,6 +100,14 @@ CREATE TABLE IF NOT EXISTS observations (
     FOREIGN KEY(source_id) REFERENCES sources(id)
 );
 CREATE INDEX IF NOT EXISTS observations_metric_time ON observations(metric, observed_at DESC);
+CREATE INDEX IF NOT EXISTS observations_latest_rank ON observations(metric,simulated,julianday(observed_at) DESC);
+CREATE TABLE IF NOT EXISTS observation_metrics (metric TEXT PRIMARY KEY);
+CREATE TRIGGER IF NOT EXISTS record_observation_metric AFTER INSERT ON observations
+BEGIN
+    INSERT OR IGNORE INTO observation_metrics(metric) VALUES(NEW.metric);
+END;
+CREATE INDEX IF NOT EXISTS observations_live_source_time
+    ON observations(source_id, metric, julianday(observed_at) DESC) WHERE simulated=0;
 CREATE TABLE IF NOT EXISTS weather_forecasts (
     id TEXT PRIMARY KEY,
     fetched_at TEXT NOT NULL,
@@ -95,6 +139,7 @@ CREATE TABLE IF NOT EXISTS investigations (
     completed_at TEXT,
     deadline TEXT,
     error TEXT,
+    assessment_json TEXT NOT NULL DEFAULT '{}',
     FOREIGN KEY(event_id) REFERENCES events(id)
 );
 CREATE TABLE IF NOT EXISTS evidence (
@@ -154,15 +199,82 @@ CREATE TABLE IF NOT EXISTS actions (
 CREATE TABLE IF NOT EXISTS reports (
     id TEXT PRIMARY KEY,
     event_id TEXT NOT NULL,
-    tracking_code TEXT NOT NULL UNIQUE,
+    tracking_digest TEXT NOT NULL UNIQUE,
+    legacy_tracking_digest TEXT,
     issue_type TEXT NOT NULL,
     description TEXT NOT NULL,
     location TEXT NOT NULL,
     contact TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL,
-    idempotency_key TEXT NOT NULL UNIQUE,
+    idempotency_digest TEXT NOT NULL UNIQUE,
+    request_digest TEXT NOT NULL,
     created_at TEXT NOT NULL,
     FOREIGN KEY(event_id) REFERENCES events(id)
+);
+CREATE INDEX IF NOT EXISTS reports_by_event ON reports(event_id);
+CREATE TABLE IF NOT EXISTS report_updates (
+    id INTEGER PRIMARY KEY,
+    report_id TEXT NOT NULL REFERENCES reports(id),
+    stage TEXT NOT NULL,
+    details TEXT NOT NULL DEFAULT '',
+    request_kind TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS report_updates_by_report ON report_updates(report_id, id);
+CREATE TABLE IF NOT EXISTS investigation_queue (
+    event_id TEXT PRIMARY KEY REFERENCES events(id),
+    status TEXT NOT NULL CHECK(status IN ('QUEUED','DONE','FAILED')),
+    attempts INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS investigation_queue_ready ON investigation_queue(status, updated_at);
+CREATE TABLE IF NOT EXISTS investigation_planning (
+    investigation_id TEXT PRIMARY KEY REFERENCES investigations(id),
+    status TEXT NOT NULL CHECK(status IN ('QUEUED','RUNNING','DONE')),
+    created_at TEXT NOT NULL,
+    started_at TEXT,
+    completed_at TEXT,
+    result_json TEXT
+);
+CREATE INDEX IF NOT EXISTS investigation_planning_ready ON investigation_planning(status, created_at);
+CREATE TABLE IF NOT EXISTS cause_verifications (
+    id TEXT PRIMARY KEY,
+    investigation_id TEXT NOT NULL REFERENCES investigations(id),
+    outcome TEXT NOT NULL CHECK(outcome IN ('CONFIRMED','UNDETERMINED')),
+    cause TEXT NOT NULL,
+    source_type TEXT NOT NULL,
+    source_ref TEXT NOT NULL,
+    explanation TEXT NOT NULL,
+    exercise INTEGER NOT NULL CHECK(exercise IN (0,1)),
+    actor TEXT NOT NULL,
+    recorded_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS cause_verifications_investigation ON cause_verifications(investigation_id, recorded_at);
+CREATE TABLE IF NOT EXISTS event_escalations (
+    event_id TEXT PRIMARY KEY REFERENCES events(id),
+    reason TEXT NOT NULL,
+    assigned_to TEXT,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS work_orders (
+    id TEXT PRIMARY KEY,
+    event_id TEXT NOT NULL REFERENCES events(id),
+    action_id TEXT NOT NULL UNIQUE REFERENCES actions(id),
+    assigned_team TEXT NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('AWAITING_VERIFICATION','RESOLVED')),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS work_orders_event ON work_orders(event_id, created_at);
+CREATE TABLE IF NOT EXISTS published_notices (
+    action_id TEXT PRIMARY KEY REFERENCES actions(id),
+    event_id TEXT NOT NULL REFERENCES events(id),
+    observation_id TEXT NOT NULL REFERENCES observations(id),
+    published_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS report_key_metadata (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    key_check TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS audits (
     id TEXT PRIMARY KEY,
@@ -215,11 +327,82 @@ class Database:
     def initialize(self) -> None:
         with self.reader() as connection:
             connection.execute("PRAGMA journal_mode = WAL")
-            connection.executescript(SCHEMA)
+            connection.executescript(SCHEMA + STAFF_SCHEMA)
+        report_key_migrated = False
+        with self.transaction() as connection:
+            source_columns = {row['name'] for row in connection.execute('PRAGMA table_info(sources)')}
+            if 'enabled' not in source_columns:
+                connection.execute('ALTER TABLE sources ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1')
             columns = {row['name'] for row in connection.execute('PRAGMA table_info(observations)')}
             if 'interval_seconds' not in columns:
                 connection.execute('ALTER TABLE observations ADD COLUMN interval_seconds INTEGER')
+            investigation_columns = {row['name'] for row in connection.execute('PRAGMA table_info(investigations)')}
+            if 'trace_json' not in investigation_columns:
+                connection.execute("ALTER TABLE investigations ADD COLUMN trace_json TEXT NOT NULL DEFAULT '[]'")
+            if 'assessment_json' not in investigation_columns:
+                connection.execute("ALTER TABLE investigations ADD COLUMN assessment_json TEXT NOT NULL DEFAULT '{}'")
+            approval_columns = {row['name'] for row in connection.execute('PRAGMA table_info(approvals)')}
+            if 'plan_digest' not in approval_columns:
+                connection.execute("ALTER TABLE approvals ADD COLUMN plan_digest TEXT")
+            plan_columns = {row['name'] for row in connection.execute('PRAGMA table_info(plans)')}
+            if 'created_by' not in plan_columns:
+                connection.execute("ALTER TABLE plans ADD COLUMN created_by TEXT NOT NULL DEFAULT '系统'")
+            report_key_migrated = self._initialize_report_privacy(connection)
             self._seed(connection)
+            connection.executemany(
+                "INSERT OR IGNORE INTO sources(id,name,kind,status,simulated,detail) VALUES(?,?,?,?,1,?)",
+                [
+                    ("citysense-mock-environment", "环境监测模拟源", "mock", "ONLINE", "按本地时段生成噪声和河道观测"),
+                    ("citysense-asset-fixture", "市政资产目录样例", "fixture", "ONLINE", "课程样例资产和管理辖区"),
+                ],
+            )
+            connection.execute(
+                "INSERT OR IGNORE INTO observation_metrics SELECT DISTINCT metric FROM observations "
+                "WHERE NOT EXISTS (SELECT 1 FROM observation_metrics)"
+            )
+            connection.execute(
+                "INSERT OR IGNORE INTO investigation_queue(event_id,status,updated_at) "
+                "SELECT e.id,'QUEUED',e.updated_at FROM events e WHERE e.status='OPEN' "
+                "AND e.id NOT IN ('evt-traffic-2402','evt-resource-2403') "
+                "AND NOT EXISTS (SELECT 1 FROM investigations i WHERE i.event_id=e.id)"
+            )
+            connection.execute(
+                "INSERT OR IGNORE INTO sources(id,name,kind,status,simulated,detail) VALUES(?,?,?,?,?,?)",
+                ("shanghai-air", "上海市生态环境局 · 徐汇区空气质量", "external", "FALLBACK", 0, "等待同步官方分区实时报"),
+            )
+            connection.execute(
+                "INSERT OR IGNORE INTO rules(id,name,metric,operator,threshold,unit,severity,enabled,description) "
+                "VALUES(?,?,?,?,?,?,?,?,?)",
+                ("rule-shanghai-aqi", "徐汇区空气质量偏高", "china_aqi", ">", 100, "AQI", "HIGH", 1,
+                 "上海生态环境局徐汇区空气质量实时报高于阈值时创建事件"),
+            )
+            connection.execute(
+                "INSERT OR IGNORE INTO sources(id,name,kind,status,simulated,detail) VALUES(?,?,?,?,?,?)",
+                ("amap-traffic", "高德 · 徐家汇周边路况", "external", "FALLBACK", 0, "等待高德路况接口采集"),
+            )
+            connection.execute(
+                "INSERT OR IGNORE INTO rules(id,name,metric,operator,threshold,unit,severity,enabled,description) "
+                "VALUES(?,?,?,?,?,?,?,?,?)",
+                ("rule-amap-traffic", "徐家汇路段通行缓慢", "traffic_slow_share", ">", 40, "%", "MEDIUM", 1,
+                 "当高德返回的有效路段中通行较慢或拥堵路段的占比超过阈值时创建事件"),
+            )
+            now = utc_now()
+            connection.execute(
+                "INSERT OR IGNORE INTO system_settings(id,config_version,allow_simulated_evidence,updated_at,updated_by) VALUES(?,?,?,?,?)",
+                ("citysense", 1, 1, now, "系统"),
+            )
+            tools = [
+                ("CREATE_WORK_ORDER", "创建内部工单", 1, "在 CitySense 保存可跟踪的内部工单"),
+                ("DRAFT_CITIZEN_NOTICE", "起草市民提醒", 1, "仅记录本地模拟回执"),
+                ("RUN_SIGNAL_SIM", "运行信号仿真", 1, "仅记录本地模拟回执"),
+            ]
+            connection.executemany(
+                "INSERT OR IGNORE INTO action_tools(id,name,enabled,detail) VALUES(?,?,?,?)",
+                tools,
+            )
+            connection.execute(
+                "UPDATE action_tools SET detail='在 CitySense 保存可跟踪的内部工单' WHERE id='CREATE_WORK_ORDER'"
+            )
             connection.execute(
                 "INSERT OR IGNORE INTO sources(id,name,kind,status,simulated,last_sync,detail) VALUES(?,?,?,?,?,?,?)",
                 ("citysense-citizen-reports", "市民报修记录", "citizen", "ONLINE", 0, utc_now(), "市民提交内容，未经现场核验"),
@@ -241,6 +424,133 @@ class Database:
                     "先由运营人员核验 AQI 与道路施工信息；确认后可创建内部巡查工单，并由值班人员决定是否发布提醒。当前证据均为演示数据。",
                 ),
             )
+            connection.execute(
+                """
+                UPDATE reports
+                SET status = CASE (
+                    SELECT status FROM events WHERE events.id=reports.event_id
+                )
+                    WHEN 'PENDING_APPROVAL' THEN 'UNDER_REVIEW'
+                    WHEN 'IN_PROGRESS' THEN 'IN_PROGRESS'
+                    WHEN 'SIMULATED_COMPLETE' THEN 'IN_PROGRESS'
+                    WHEN 'RESOLVED' THEN 'RESOLVED'
+                    WHEN 'CANCELLED' THEN 'CANCELLED'
+                    WHEN 'OPEN' THEN CASE
+                        WHEN (SELECT p.status FROM plans p WHERE p.event_id=reports.event_id
+                              ORDER BY p.version DESC LIMIT 1) IN ('REJECTED','SUPERSEDED') THEN 'RETURNED'
+                        ELSE 'RECEIVED'
+                    END
+                    ELSE 'RECEIVED'
+                END
+                WHERE EXISTS (SELECT 1 FROM events WHERE events.id=reports.event_id)
+                AND NOT EXISTS (SELECT 1 FROM report_updates WHERE report_id=reports.id)
+                """
+            )
+        if report_key_migrated:
+            with self.reader() as connection:
+                connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+                connection.execute("VACUUM")
+
+    def report_digest(self, purpose: str, value: str) -> str:
+        return hmac.digest(self._report_key, f"{purpose}:{value}".encode("utf-8"), "sha256").hex()
+
+    def report_tracking_code(self, idempotency_digest: str) -> str:
+        return "CS-" + self.report_digest("report-code", idempotency_digest)[:48].upper()
+
+    def _load_report_key(self, existing_check: sqlite3.Row | None) -> bytes:
+        configured = os.environ.get("CITYSENSE_REPORT_KEY")
+        if configured is not None:
+            value = configured
+        else:
+            key_path = self.path.with_name(self.path.name + ".report-key")
+            try:
+                value = key_path.read_text(encoding="ascii")
+            except FileNotFoundError:
+                if existing_check:
+                    raise RuntimeError("CitySense report key is missing. Restore the original key before starting.") from None
+                value = secrets.token_hex(32)
+                # The SQLite writer lock serializes key initialization for this database.
+                with tempfile.NamedTemporaryFile(dir=key_path.parent, delete=False) as pending:
+                    pending_path = Path(pending.name)
+                    pending.write(value.encode("ascii"))
+                try:
+                    pending_path.replace(key_path)
+                finally:
+                    pending_path.unlink(missing_ok=True)
+        try:
+            key = bytes.fromhex(value)
+        except ValueError:
+            raise RuntimeError("CitySense report key must contain 32 bytes encoded as hexadecimal.") from None
+        if len(key) != 32:
+            raise RuntimeError("CitySense report key must contain 32 bytes encoded as hexadecimal.")
+        return key
+
+    def _initialize_report_privacy(self, connection: sqlite3.Connection) -> bool:
+        existing = connection.execute("SELECT key_check FROM report_key_metadata WHERE id=1").fetchone()
+        self._report_key = self._load_report_key(existing)
+        key_check = self.report_digest("key-check", "citysense")
+        if existing and not hmac.compare_digest(existing["key_check"], key_check):
+            raise RuntimeError("CitySense report key does not match this database.")
+
+        columns = {row["name"] for row in connection.execute("PRAGMA table_info(reports)")}
+        migrated = False
+        legacy_tracking_column = "tracking_code" in columns
+        if legacy_tracking_column:
+            migrated = True
+            connection.execute("PRAGMA secure_delete = ON")
+            connection.execute("ALTER TABLE reports RENAME COLUMN tracking_code TO tracking_digest")
+            connection.execute("ALTER TABLE reports RENAME COLUMN idempotency_key TO idempotency_digest")
+            connection.execute("ALTER TABLE reports ADD COLUMN legacy_tracking_digest TEXT")
+            connection.execute("ALTER TABLE reports ADD COLUMN request_digest TEXT NOT NULL DEFAULT ''")
+        elif "request_digest" not in columns:
+            migrated = True
+            connection.execute("ALTER TABLE reports ADD COLUMN request_digest TEXT NOT NULL DEFAULT ''")
+
+        if migrated:
+            connection.execute("PRAGMA secure_delete = ON")
+            for row in connection.execute(
+                "SELECT id,tracking_digest,legacy_tracking_digest,idempotency_digest,issue_type,description,location "
+                "FROM reports"
+            ).fetchall():
+                request_digest = self.report_digest(
+                    "report-payload",
+                    encode({"issue_type": row["issue_type"], "description": row["description"], "location": row["location"]}),
+                )
+                legacy_digest = row["legacy_tracking_digest"]
+                tracking_digest = row["tracking_digest"]
+                if legacy_tracking_column:
+                    request_key_digest = self.report_digest("submission", row["idempotency_digest"])
+                    legacy_digest = self.report_digest("lookup", row["tracking_digest"].strip().upper())
+                    tracking_digest = self.report_digest("lookup", self.report_tracking_code(request_key_digest))
+                    connection.execute(
+                        "UPDATE reports SET tracking_digest=?,legacy_tracking_digest=?,idempotency_digest=?,request_digest=? WHERE id=?",
+                        (tracking_digest, legacy_digest, request_key_digest, request_digest, row["id"]),
+                    )
+                else:
+                    connection.execute(
+                        "UPDATE reports SET request_digest=? WHERE id=?",
+                        (request_digest, row["id"]),
+                    )
+        if legacy_tracking_column:
+            connection.execute(
+                "UPDATE events SET location=?,summary=? WHERE category='CITIZEN_REPORT'",
+                (REPORT_REGION, REPORT_EVENT_SUMMARY),
+            )
+            connection.execute(
+                "UPDATE evidence SET summary=? WHERE source_id='citysense-citizen-reports' AND substr(source_ref,1,7)='report:'",
+                (REPORT_EVIDENCE_SUMMARY,),
+            )
+            connection.execute("UPDATE reports SET contact='' WHERE contact!=''")
+            for audit in connection.execute(
+                "SELECT id,details_json FROM audits WHERE action='CITIZEN_REPORT_SUBMITTED'"
+            ).fetchall():
+                details = decode(audit["details_json"], {})
+                if isinstance(details, dict) and "tracking_code" in details:
+                    details.pop("tracking_code", None)
+                    connection.execute("UPDATE audits SET details_json=? WHERE id=?", (encode(details), audit["id"]))
+        connection.execute("CREATE UNIQUE INDEX IF NOT EXISTS reports_legacy_tracking ON reports(legacy_tracking_digest)")
+        connection.execute("INSERT OR IGNORE INTO report_key_metadata(id,key_check) VALUES(1,?)", (key_check,))
+        return migrated
 
     def _seed(self, connection: sqlite3.Connection) -> None:
         if connection.execute("SELECT COUNT(*) FROM sources").fetchone()[0]:
@@ -248,8 +558,8 @@ class Database:
 
         now = utc_now()
         sources = [
-            ("open-meteo-air", "Open-Meteo 空气质量", "external", "FALLBACK", 1, minutes_ago(8), "上次刷新未配置外网；当前使用演示数据"),
-            ("open-meteo-weather", "Open-Meteo 天气", "external", "FALLBACK", 1, minutes_ago(8), "天气观测以演示数据展示"),
+            ("open-meteo-air", "Open-Meteo 空气质量", "external", "FALLBACK", 1, None, "尚未同步，上游空气质量数据等待刷新"),
+            ("open-meteo-weather", "Open-Meteo 天气", "external", "FALLBACK", 1, None, "尚未同步，上游天气数据等待刷新"),
             ("citysense-mock-resources", "公共资源模拟源", "mock", "ONLINE", 1, minutes_ago(2), "模拟资源占用率，仅用于课程演示"),
             ("citysense-mock-traffic", "交通模拟源", "mock", "ONLINE", 1, minutes_ago(1), "模拟交通指数，仅用于课程演示"),
             ("citysense-permit-fixture", "许可事件演示源", "fixture", "ONLINE", 1, minutes_ago(20), "静态样例，不代表真实市政记录"),

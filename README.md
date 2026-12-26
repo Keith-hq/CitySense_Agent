@@ -10,7 +10,7 @@
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/状态-需求设计阶段-f59e0b?style=for-the-badge" alt="status"/>
+  <img src="https://img.shields.io/badge/状态-课程演示交付-0f766e?style=for-the-badge" alt="status"/>
   <img src="https://img.shields.io/badge/类型-课程项目-0D9488?style=for-the-badge" alt="type"/>
   <img src="https://img.shields.io/badge/用例数-12-2563EB?style=for-the-badge" alt="usecases"/>
   <img src="https://img.shields.io/badge/代码-MVP原型-0D9488?style=for-the-badge" alt="code"/>
@@ -28,8 +28,7 @@
 </div>
 
 > [!WARNING]
-> **本项目是课程项目的需求、设计与可运行 MVP。**
-> `CitySense_MVP/` 包含可本地运行的城市服务网站和测试。它仍不代表真实市政系统已经部署，也不具备生产级身份认证和外部动作能力。
+> **CitySense 是面向徐汇区场景的课程原型。** 在 Windows 上双击 `CitySense_MVP/启动网站.bat`，访问 [CitySense](http://127.0.0.1:8000/)。停车余位、体育场馆和公交到站可在市民端直接查看。答辩步骤、数据来源与验收见 [课程交付与验收](docs/course-delivery.md)。
 
 ---
 
@@ -125,7 +124,7 @@ flowchart LR
 
 ## 📊 非功能目标
 
-以下均为 SRS 中的**目标值**，当前仓库没有实现或测试结果可供验证。
+下表是 SRS 的目标值。本机测量结果与测试条件见 [本机试点性能验收](docs/pilot-performance.md)。
 
 | 质量属性 | 目标 |
 |:--|:--|
@@ -141,7 +140,7 @@ flowchart LR
 
 ## 🗺️ 路线图
 
-MVP 聚焦「一条真实环境数据链 + 一条模拟资源数据链」，验证从异常发现到建议审核的核心闭环。
+路线图以真实数据查询和带标记的演练场景验证市民服务与事件处置闭环。
 
 | 阶段 | 计划交付 |
 |:--|:--|
@@ -164,11 +163,15 @@ CitySense_Agent/
 └── README.md
 ```
 
-MVP 原型的启动和测试说明见 `CitySense_MVP/README.md`。后续完整实现应以正式 SRS 和经确认的技术设计为准。
+启动、数据配置和测试说明见 [MVP README](CitySense_MVP/README.md) 与 [中文使用说明](CitySense_MVP/使用说明.md)。12 个用例的对应实现见 [需求覆盖与验收](docs/srs-implementation.md)。
+
+试点的数据接入、身份权限、隐私边界和上线门槛见 [`docs/part-iii-pilot-readiness.md`](docs/part-iii-pilot-readiness.md)。其中保留期限为待负责人批准的建议值，数据源条款和配额仍需上线前核验。
 
 ### 当前 MVP 已实现
 
-`CitySense_MVP/` 当前包含市民查询、设施报修与跟踪、运营事件调查、人工审批、模拟动作回执、现场核验和审计记录。城市查询使用服务端配置的 OpenAI 兼容模型接口，并把最新公共观测和天气预报作为上下文。空气质量与天气数据来自 Open-Meteo 的徐家汇附近网格估算，交通和公共资源仍是模拟源。模型密钥保存在本机配置目录，不提交到仓库。
+- 市民端使用上海官方分区空气质量报告、高德天气实况和路况，以及 Open-Meteo 天气预报。高德已开通的能力可查询路线和预估用时。停车余位、场馆订场和实时公交可从页面进入对应服务。
+- 运营端可查看触发记录、调查证据、缺口及人工接管原因，审核后创建本地工单并记录核验结案。市民可凭编号查看进度。SQLite 保存业务状态和审计记录。
+- 课程模式提供本机角色切换。工作人员模式提供独立账号和服务端分权。本地 Qwen 可选择下一项只读核验，规则流程和人工审核独立运行。
 
 ---
 
@@ -182,6 +185,5 @@ MVP 原型的启动和测试说明见 `CitySense_MVP/README.md`。后续完整�
 
 **同济大学 · 软件工程 · 系统分析与设计课程项目**
 
-仓库当前包含需求设计、MVP 演示原型与模型文件；完整系统仍按路线图推进。
 
 </div>

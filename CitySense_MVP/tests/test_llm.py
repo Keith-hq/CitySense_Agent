@@ -8,7 +8,7 @@ from urllib.error import HTTPError
 
 from citysense.db import Database
 from citysense.llm import ModelUnavailable, answer_city_question
-from citysense.service import CitySenseService, ServiceError
+from citysense.service import CitySenseService
 
 
 class ModelTests(unittest.TestCase):
@@ -19,20 +19,23 @@ class ModelTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def test_query_passes_observations_and_propagates_model_answer(self):
-        with patch('citysense.service.answer_city_question', return_value='这是模型的回答') as answer:
-            result = self.service.query_city('出门要注意什么？')
-        self.assertEqual(result['answer'], '这是模型的回答')
-        self.assertEqual(result['mode'], 'model')
-        self.assertTrue(result['items'])
-        self.assertTrue(all('current' in item and 'simulated' in item for item in answer.call_args.args[1]))
+    def test_query_uses_local_data_without_sending_or_echoing_user_text(self):
+        with patch('citysense.llm.load_settings') as settings, patch('citysense.llm.build_opener') as opener:
+            result = self.service.query_city('查询空气质量，我的联系方式为 demo@example.invalid')
+        settings.assert_not_called()
+        opener.assert_not_called()
+        self.assertEqual(result['mode'], 'local')
+        self.assertIn('AQI', result['answer'])
+        self.assertIn('演示数据', result['answer'])
+        self.assertNotIn('demo@example.invalid', result['answer'])
+        self.assertFalse(any(item['metric'] == 'congestion_index' for item in result['items']))
+        self.assertIsNone(result['forecast'])
 
-    def test_unavailable_model_is_visible_and_does_not_fall_back(self):
-        with patch('citysense.service.answer_city_question', side_effect=ModelUnavailable('连接失败')):
-            with self.assertRaises(ServiceError) as raised:
-                self.service.query_city('天气怎么样？')
-        self.assertEqual(raised.exception.status, 503)
-        self.assertIn('连接失败', str(raised.exception))
+    def test_unsupported_question_prompts_for_a_supported_topic(self):
+        result = self.service.query_city('帮我订餐')
+        self.assertIn('请选择', result['answer'])
+        self.assertNotIn('帮我订餐', result['answer'])
+        self.assertEqual(result['items'], [])
 
     def test_provider_request_uses_data_and_does_not_follow_redirects(self):
         settings = {'api_key': 'test-secret', 'base_url': 'https://example.com/v1', 'model': 'test-model'}

@@ -12,13 +12,18 @@ class ProviderUnavailable(Exception):
     pass
 
 
-def _get_json(url: str, timeout: float = 8) -> dict:
-    request = Request(url, headers={"User-Agent": "python-requests/2.32.3", "Accept": "application/json"})
+def _get_json(url: str, timeout: float = 8, *, bearer_token: str = "") -> dict:
+    request = Request(url, headers={"User-Agent": "CitySense-MVP/1.0", "Accept": "application/json"})
+    if bearer_token:
+        request.add_unredirected_header("Authorization", f"Bearer {bearer_token}")
     try:
         with urlopen(request, timeout=timeout) as response:
-            return json.loads(response.read().decode("utf-8"))
-    except Exception as exc:
+            data = json.loads(response.read().decode("utf-8"))
+    except (OSError, ValueError) as exc:
         raise ProviderUnavailable(str(exc)) from exc
+    if not isinstance(data, dict):
+        raise ProviderUnavailable("Expected a JSON object from the provider")
+    return data
 
 
 def fetch_open_meteo() -> dict:

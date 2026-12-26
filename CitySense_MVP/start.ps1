@@ -1,12 +1,51 @@
+param([switch]$Staff, [switch]$CourseDemo)
+
 $ErrorActionPreference = 'Stop'
 $serverPath = Join-Path $PSScriptRoot 'server.py'
+if ($CourseDemo) { $env:CITYSENSE_PUBLIC_ORIGIN = '' }
+if (($Staff -and -not $CourseDemo) -or $env:CITYSENSE_PUBLIC_ORIGIN) {
+    $env:CITYSENSE_COURSE_MODE = '0'
+    $env:CITYSENSE_STAFF_AUTH = '1'
+} else {
+    $env:CITYSENSE_COURSE_MODE = '1'
+    $env:CITYSENSE_SERVICE_STUB = '1'
+}
+
+function Start-CitySenseApp {
+    param([string]$Executable)
+
+    $planner = $null
+    $modelPath = Join-Path $env:LOCALAPPDATA 'CitySense\models\qwen2.5-0.5b-instruct\model.safetensors'
+    if (-not (Test-Path Env:CITYSENSE_LOCAL_PLANNER) -and (Test-Path -LiteralPath $modelPath)) {
+        $env:CITYSENSE_LOCAL_PLANNER = '1'
+    }
+    if ($env:CITYSENSE_LOCAL_PLANNER -eq '1') {
+        $plannerPort = if ($env:CITYSENSE_PLANNER_PORT) { [int]$env:CITYSENSE_PLANNER_PORT } else { 8092 }
+        $listener = Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort $plannerPort -State Listen -ErrorAction SilentlyContinue
+        if (-not $listener) {
+            $plannerPath = Join-Path $PSScriptRoot 'planner_runtime.py'
+            $plannerLog = Join-Path $env:TEMP ("citysense-planner-" + [guid]::NewGuid().ToString('N'))
+            $planner = Start-Process -FilePath $Executable -ArgumentList '-u', ('"{0}"' -f $plannerPath), '--port', $plannerPort `
+                -WindowStyle Hidden -RedirectStandardOutput "$plannerLog.out" -RedirectStandardError "$plannerLog.err" -PassThru
+            Write-Host "Local planner log: $plannerLog.err"
+        }
+    }
+    Push-Location -LiteralPath $PSScriptRoot
+    try {
+        & $Executable $serverPath
+        $script:citySenseExitCode = $LASTEXITCODE
+    } finally {
+        Pop-Location
+        if ($planner -and -not $planner.HasExited) { Stop-Process -InputObject $planner }
+    }
+}
 
 $launcher = Get-Command py -ErrorAction SilentlyContinue
 if ($launcher) {
-    & $launcher.Source -3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' 2>$null
+    $cityPythonPath = & $launcher.Source -3 -c 'import sys; print(sys.executable) if sys.version_info >= (3, 10) else sys.exit(1)' 2>$null
     if ($LASTEXITCODE -eq 0) {
-        & $launcher.Source -3 $serverPath
-        exit $LASTEXITCODE
+        Start-CitySenseApp $cityPythonPath
+        exit $script:citySenseExitCode
     }
 }
 
@@ -15,8 +54,8 @@ foreach ($name in @('python3', 'python')) {
     if (-not $python) { continue }
     & $python.Source -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' 2>$null
     if ($LASTEXITCODE -eq 0) {
-        & $python.Source $serverPath
-        exit $LASTEXITCODE
+        Start-CitySenseApp $python.Source
+        exit $script:citySenseExitCode
     }
 }
 
@@ -35,8 +74,8 @@ foreach ($pythonPath in $pythonPaths) {
     if (-not (Test-Path -LiteralPath $pythonPath)) { continue }
     & $pythonPath -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' 2>$null
     if ($LASTEXITCODE -eq 0) {
-        & $pythonPath $serverPath
-        exit $LASTEXITCODE
+        Start-CitySenseApp $pythonPath
+        exit $script:citySenseExitCode
     }
 }
 

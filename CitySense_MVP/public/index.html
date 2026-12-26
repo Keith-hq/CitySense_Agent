@@ -3,36 +3,40 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f4f7f3" />
-    <title>CitySense</title>
+    <meta name="theme-color" content="#edf2f8" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/citysense-192.png" />
+    <title>CitySense · 徐汇城市服务</title>
     <link rel="stylesheet" href="/styles.css" />
     <script src="/app.js" defer></script>
   </head>
   <body>
     <div class="app-shell">
       <a class="skip-link" href="#main-content">跳至主要内容</a>
+      <aside class="sidebar">
+        <a class="brand" href="/" aria-label="CitySense 首页" data-nav="city">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V12l5-3v11m0-1V6l6-3v16m0 1V8l6 4v8M4 23h20M4 18h20"/></svg>
+          </span>
+          <span><strong>CitySense</strong><small>徐汇城市服务</small></span>
+        </a>
+        <nav class="main-nav" aria-label="主导航"></nav>
+        <div class="sidebar-course" hidden><span>系统分析与设计</span><strong>课程工作台</strong></div>
+      </aside>
       <header class="topbar">
-        <div class="topbar-inner">
-          <a class="brand" href="/" aria-label="CitySense 首页" data-nav="city">
-            <span class="brand-mark" aria-hidden="true">C</span>
-            <strong>CitySense</strong>
-          </a>
-          <nav class="main-nav" aria-label="主导航" hidden>
-            <button type="button" data-nav="city" aria-current="page">城市服务</button>
-            <button type="button" data-nav="operations">事件中心</button>
-            <button type="button" data-nav="sources">数据与规则</button>
-          </nav>
-          <div class="header-actions">
-            <div class="role-switch" role="group" aria-label="演示角色">
-              <span aria-hidden="true">演示</span>
-              <button type="button" data-role="citizen" aria-pressed="true">市民</button>
-              <button type="button" data-role="operator" aria-pressed="false">运营</button>
-              <button type="button" data-role="admin" aria-pressed="false">管理员</button>
-            </div>
-            <button type="button" id="refresh-all" class="icon-button" title="刷新工作台" aria-label="刷新工作台">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M4 19v-5h5"/><path d="M5 10a7.5 7.5 0 0 1 12.5-4L20 9M4 15l2.5 3A7.5 7.5 0 0 0 19 14"/></svg>
-            </button>
+        <p id="workspace-label" class="workspace-label">市民服务台</p>
+        <div class="header-actions">
+          <div class="role-switch" role="group" aria-label="演示角色" hidden>
+            <button type="button" data-role="citizen" aria-pressed="true">市民</button>
+            <button type="button" data-role="operator" aria-pressed="false">运营</button>
+            <button type="button" data-role="reviewer" aria-pressed="false">审批员</button>
+            <button type="button" data-role="admin" aria-pressed="false">管理员</button>
           </div>
+          <button type="button" id="staff-account" class="button" hidden>工作人员登录</button>
+          <button type="button" id="install-app" class="button" hidden>安装应用</button>
+          <button type="button" id="refresh-all" class="icon-button" title="刷新工作台" aria-label="刷新工作台">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M4 19v-5h5"/><path d="M5 10a7.5 7.5 0 0 1 12.5-4L20 9M4 15l2.5 3A7.5 7.5 0 0 0 19 14"/></svg>
+          </button>
         </div>
       </header>
       <main id="main-content" class="main-content" tabindex="-1">

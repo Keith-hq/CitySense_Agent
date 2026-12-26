@@ -8,6 +8,7 @@ import urllib.request
 import uuid
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 
 from citysense.db import Database
 from citysense.service import CitySenseService
@@ -64,7 +65,25 @@ class CitySenseHttpTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)["status"], "ok")
 
-    def test_citizen_snapshot_hides_operator_data(self):
+    def test_service_stub_works_in_staff_mode_and_respects_the_server_setting(self):
+        with patch.object(self.app_server, "STAFF_MODE", True), patch.object(
+            self.app_server, "STAFF_ORIGINS", {self.base_url}
+        ), patch.object(
+            self.app_server.service.live_services, "transit_url", ""
+        ):
+            request = urllib.request.Request(
+                self.base_url + "/api/citizen/query",
+                data=json.dumps({"question": "公交到站", "service_stub": True}).encode("utf-8"),
+                headers={"Content-Type": "application/json", "Origin": self.base_url},
+            )
+            with patch.object(self.app_server, "SERVICE_STUB", True), urllib.request.urlopen(request, timeout=3) as response:
+                query = json.load(response)
+                self.assertEqual(query["simulated_topics"], ["bus_arrivals"])
+                self.assertEqual(query["live_coverage"], [])
+            with patch.object(self.app_server, "SERVICE_STUB", False), urllib.request.urlopen(request, timeout=3) as response:
+                self.assertEqual(json.load(response)["simulated_topics"], [])
+
+    def test_bootstrap_respects_role_boundaries(self):
         status, _, body = self.request("/api/bootstrap", role="citizen")
         self.assertEqual(status, 200)
         data = json.loads(body)
@@ -75,6 +94,14 @@ class CitySenseHttpTests(unittest.TestCase):
         status, _, body = self.request("/api/bootstrap", role="operator")
         self.assertEqual(status, 200)
         self.assertTrue(json.loads(body)["events"])
+
+        status, _, body = self.request("/api/bootstrap", role="admin")
+        self.assertEqual(status, 200)
+        data = json.loads(body)
+        self.assertEqual(data["events"], [])
+        self.assertTrue(data["tools"])
+        self.assertTrue(data["strategy"]["human_approval_required"])
+        self.assertIn("config_changes", data)
 
     def test_operator_routes_reject_citizen_role(self):
         status, _, _ = self.request("/api/events", role="citizen")
@@ -96,7 +123,6 @@ class CitySenseHttpTests(unittest.TestCase):
                 "issue_type": "道路设施",
                 "description": "路口信号灯不亮，请安排检查。",
                 "location": "漕溪路测试路口",
-                "contact": "13800000000",
                 "confirmed": True,
                 "idempotency_key": str(uuid.uuid4()),
             },
@@ -104,7 +130,7 @@ class CitySenseHttpTests(unittest.TestCase):
         self.assertEqual(status, 201)
         report = json.loads(body)
 
-        status, _, body = self.request(f"/api/reports/{report['tracking_code']}")
+        status, _, body = self.request("/api/reports/lookup", method="POST", body={"tracking_code": report["tracking_code"]})
         self.assertEqual(status, 200)
         progress = json.loads(body)
         self.assertEqual(progress["status"], "RECEIVED")
@@ -138,7 +164,7 @@ class CitySenseHttpTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)["event"]["status"], "SIMULATED_COMPLETE")
 
-        status, _, body = self.request(f"/api/reports/{report['tracking_code']}")
+        status, _, body = self.request("/api/reports/lookup", method="POST", body={"tracking_code": report["tracking_code"]})
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)["status"], "IN_PROGRESS")
 
@@ -150,7 +176,7 @@ class CitySenseHttpTests(unittest.TestCase):
         )
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)["status"], "RESOLVED")
-        status, _, body = self.request(f"/api/reports/{report['tracking_code']}")
+        status, _, body = self.request("/api/reports/lookup", method="POST", body={"tracking_code": report["tracking_code"]})
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)["status"], "RESOLVED")
 
