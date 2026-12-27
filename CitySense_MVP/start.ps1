@@ -7,6 +7,9 @@ if ($CourseDemo -and -not $env:CITYSENSE_DB_PATH) {
     $env:CITYSENSE_DB_PATH = Join-Path $PSScriptRoot 'instance/course/city_sense.sqlite3'
 }
 $env:CITYSENSE_COURSE_MODE = if ($CourseDemo) { '1' } else { '0' }
+if (-not (Test-Path Env:CITYSENSE_AMAP_KEY)) {
+    $env:CITYSENSE_AMAP_KEY = '8fa702bb1899b71d501b242a338ad7a1'
+}
 $env:CITYSENSE_COURSE_DATA = if ($CourseDemo -or (-not $Staff -and -not $env:CITYSENSE_PUBLIC_ORIGIN)) { '1' } else { '0' }
 if ($CourseDemo) {
     $env:CITYSENSE_SERVICE_STUB = '1'
