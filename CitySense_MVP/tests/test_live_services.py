@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 from citysense.db import Database
 from citysense.live_services import LOCAL_TZ
 from citysense.mock_data import course_bus_arrivals, course_facility_snapshot
+from citysense.providers import ProviderUnavailable
 from citysense.service import CitySenseService, ServiceError
 
 
@@ -43,7 +44,9 @@ class LiveCityServiceTests(unittest.TestCase):
             nearby = service.query_city("徐家汇附近有哪些停车场？", citizen=True, service_stub=True)
             self.assertIn("云棠广场停车场", nearby["answer"])
 
-    def test_course_queries_reject_explicit_outside_cities_and_clarify_unknown_places(self):
+    @patch.dict(os.environ, {"CITYSENSE_AMAP_KEY": ""})
+    @patch("citysense.live_services.fetch_city_data", side_effect=ProviderUnavailable("offline"))
+    def test_course_queries_reject_explicit_outside_cities_and_clarify_unknown_places(self, fetch):
         with tempfile.TemporaryDirectory() as directory:
             service = CitySenseService(Database(Path(directory) / "test.sqlite3"))
             for question, message in (
@@ -70,6 +73,7 @@ class LiveCityServiceTests(unittest.TestCase):
                     self.assertEqual(result["simulated_topics"], [])
                     self.assertEqual(result["live_coverage"], [])
                     self.assertEqual(result["live_topics"], [])
+            fetch.assert_not_called()
             for question, topic in (
                 ("天气和空气质量", "air"),
                 ("接下来会下雨吗", "weather"),
@@ -81,6 +85,43 @@ class LiveCityServiceTests(unittest.TestCase):
                 with self.subTest(question=question):
                     result = service.query_city(question, citizen=True, service_stub=True, course_mode=True)
                     self.assertIn(topic, result["simulated_topics"])
+
+    @patch("citysense.live_services.LiveCityServices.current_weather")
+    @patch("citysense.live_services.fetch_city_data")
+    @patch("citysense.live_services.monotonic")
+    def test_citizen_weather_prefers_upstream_and_falls_back_per_reading(self, clock, fetch, current):
+        now = datetime.now(LOCAL_TZ)
+        current.return_value = {"temperature": 0, "description": "晴", "observed_at": now.isoformat()}
+        forecast = {"hourly": [], "daily": [{"date": now.date().isoformat(), "weather_description": "晴"}]}
+        latest = {"weather_observed_at": now.isoformat(), "temperature_2m": -2.2, "weather_code": 0, "forecast": forecast}
+        expired = {**latest, "weather_observed_at": (now - timedelta(hours=2)).isoformat()}
+        fetch.side_effect = [latest, expired, ProviderUnavailable("offline"), latest]
+        clock.return_value = 100
+        with tempfile.TemporaryDirectory() as directory:
+            service = CitySenseService(Database(Path(directory) / "test.sqlite3"))
+            query = {"citizen": True, "course_mode": True}
+            weather = service.live_services.citizen_weather(model_enabled=True, course_mode=True)
+            self.assertEqual(weather["weather"]["temperature"], 0)
+            self.assertEqual(weather["forecast"]["daily"], forecast["daily"])
+            self.assertIn("徐汇区实况 · 晴，气温 0 度", service.query_city("徐汇区天气", **query)["answer"])
+            self.assertIn("晴", service.query_city("今天天气预报", **query)["answer"])
+            self.assertEqual(fetch.call_count, 1)
+
+            current.return_value = None
+            self.assertIn("天气估算 · 晴，气温 -2.2 度", service.query_city("徐汇区天气", **query)["answer"])
+            clock.return_value += 61
+            self.assertIn("参考天气", service.query_city("徐汇区天气", **query)["answer"])
+            self.assertNotIn("参考预报", service.query_city("今天天气预报", **query)["answer"])
+
+            clock.return_value += 61
+            result = service.query_city("今天天气预报", **query)
+            self.assertEqual(result["simulated_topics"], ["weather"])
+            self.assertIn("参考预报", result["answer"])
+            self.assertEqual(service.query_city("今天天气预报", citizen=True)["answer"], "暂无该区域的天气预报。")
+            clock.return_value += 16
+            result = service.query_city("今天天气预报", **query)
+            self.assertEqual(result["simulated_topics"], [])
+            self.assertEqual(result["live_coverage"], ["weather"])
 
     def test_traffic_mock_source_uses_the_same_switch_for_queries_and_observations(self):
         with tempfile.TemporaryDirectory() as directory:

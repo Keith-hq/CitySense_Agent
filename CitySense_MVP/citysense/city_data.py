@@ -97,6 +97,7 @@ def _timestamp(value):
 
 def _forecast(weather):
     now = datetime.now(timezone.utc)
+    today = now.astimezone(LOCAL_TZ).date().isoformat()
     hourly = weather.get('hourly') or {}
     result = []
     for index, value in enumerate(hourly.get('time') or []):
@@ -111,16 +112,20 @@ def _forecast(weather):
             values = hourly.get(field) or []
             row[field] = _number(values[index]) if index < len(values) else None
         row['weather_description'] = weather_description(row['weather_code']) if row['weather_code'] is not None else None
-        result.append(row)
+        if any(row[field] is not None for field in HOURLY_FIELDS):
+            result.append(row)
     daily = weather.get('daily') or {}
     days = []
     for index, date in enumerate((daily.get('time') or [])[:3]):
+        if not isinstance(date, str) or date < today:
+            continue
         row = {'date': date}
         for field in DAILY_FIELDS:
             values = daily.get(field) or []
             row[field] = _number(values[index]) if index < len(values) else None
         row['weather_description'] = weather_description(row['weather_code']) if row['weather_code'] is not None else None
-        days.append(row)
+        if any(row[field] is not None for field in DAILY_FIELDS):
+            days.append(row)
     return {'hourly': result, 'daily': days} if result or days else None
 
 
@@ -149,19 +154,20 @@ def fetch_city_data(include_air: bool = True, include_weather: bool = True, incl
             weather_params = {**params, 'current': ','.join(WEATHER_FIELDS), 'hourly': ','.join(HOURLY_FIELDS),
                               'daily': ','.join(DAILY_FIELDS), 'forecast_days': 3, 'wind_speed_unit': 'ms'}
             weather = _get_json('https://api.open-meteo.com/v1/forecast?' + urlencode(weather_params))
+            forecast = _forecast(weather)
             current = weather.get('current')
             if not isinstance(current, dict):
-                raise ProviderUnavailable('invalid weather response')
+                current = {}
             observed_at = _timestamp(current.get('time'))
             values = {field: _number(current.get(field)) for field in WEATHER_FIELDS}
-            if not observed_at or all(value is None for value in values.values()):
-                raise ProviderUnavailable('missing current weather')
-            forecast = _forecast(weather)
-            result.update(values)
-            result.update(weather_live=True, weather_observed_at=observed_at, weather_interval_seconds=_number(current.get('interval')), forecast=forecast)
+            if observed_at and any(value is not None for value in values.values()):
+                result.update(values, weather_live=True, weather_observed_at=observed_at,
+                              weather_interval_seconds=_number(current.get('interval')))
+            if forecast:
+                result['forecast'] = forecast
         except (ProviderUnavailable, TypeError, ValueError):
             pass
-    result['live'] = result['air_live'] or result['weather_live'] or result['shanghai_air_live']
+    result['live'] = result['air_live'] or result['weather_live'] or result['shanghai_air_live'] or bool(result.get('forecast'))
     if not result['live']:
         raise ProviderUnavailable('空气和天气数据源均不可用')
     return result

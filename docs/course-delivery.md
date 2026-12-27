@@ -4,13 +4,13 @@ CitySense 是系统分析与设计课程项目。市民可在一个入口查城�
 
 ## 启动答辩演示
 
-在 Windows 上安装 Python 3.10 或更新版本，双击 `CitySense_MVP/启动网站.bat`，打开 [本机应用](http://127.0.0.1:8000/)。顶部可切换市民、运营、审批员和管理员，所有角色操作同一个 SQLite 数据库。PowerShell 中也可在 `CitySense_MVP` 目录运行以下命令。
+在 Windows 上安装 Python 3.10 或更新版本。双击 `CitySense_MVP/启动网站.bat` 可使用独立账号演示四角色分权。需要按本页的快捷按钮走查时，双击 `CitySense_MVP/启动课程演示.bat`，打开 [本机应用](http://127.0.0.1:8000/)。演示版使用独立的 SQLite 数据库。PowerShell 中也可在 `CitySense_MVP` 目录运行以下命令。[账号开通](pilot-release.md#开通账号)
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\start.ps1
+powershell -ExecutionPolicy Bypass -File .\start.ps1 -CourseDemo
 ```
 
-首次启动会创建 SQLite 数据库和默认样例。答辩用的路况、天气、停车余位、场馆空位与公交班表可在本机展示。本地模型可作为调查环节的补充，规则调查和人工审批可独立运行。[配置与启动说明](../CitySense_MVP/README.md)
+首次启动会创建 SQLite 数据库和默认样例。答辩用的路况、停车余位、场馆空位与公交班表可在本机展示。天气优先查询上游，课程模式在对应数据不可用时提供参考天气或预报。本地模型可作为调查环节的补充，规则调查和人工审批可独立运行。[配置与启动说明](../CitySense_MVP/README.md)
 
 ## 答辩走查
 
@@ -27,7 +27,7 @@ powershell -ExecutionPolicy Bypass -File .\start.ps1
 
 | 事项 | 本次交付 |
 | --- | --- |
-| 空气与天气 | 市民课程界面展示通俗的空气等级、气温和雨雪可能性样例 |
+| 空气与天气 | 市民课程界面展示通俗的空气等级、气温和雨雪可能性。天气与预报各自优先读取上游，查询不到时显示参考数据。 |
 | 其他环境与设施 | 噪声、河道水质、环卫和照明的动态观测。充电、图书馆、社区服务点的当前余量和开放时段 |
 | 路况与路线 | 六条徐汇道路的通行样例随演示时间变化，可按道路名称查询。出行建议保留多方式路线比较 |
 | 停车与体育场馆 | 按时段生成停车与场馆余位，市民可在站内查看样例 |

@@ -10,9 +10,9 @@ The [course delivery and walkthrough](../docs/course-delivery.md) describes the 
 
 Requirements: Python 3.10 or newer. The application uses only the Python standard library.
 
-For the classroom demo, double-click `启动网站.bat` or run `powershell -ExecutionPolicy Bypass -File .\start.ps1`. Open <http://127.0.0.1:8000/>. The role selector and citizen services use the same application and SQLite database. Use the sample lighting report to walk a single case through investigation, approval, dispatch, verification, and back to citizen tracking.
+Double-click `启动网站.bat` or run `powershell -ExecutionPolicy Bypass -File .\start.ps1`. Open <http://127.0.0.1:8000/>. Public queries are available to visitors. Reports, tracking and staff workspaces require a local account. Use `python .\staff_accounts.py set <username> <role>` in this directory to create an account. Valid roles are `citizen`, `operator`, `reviewer`, and `admin`.
 
-For staff sign-in, run:
+To run with the pilot data settings, use:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
@@ -27,7 +27,7 @@ $env:CITYSENSE_PORT = "8002"
 ./start.ps1 -Staff
 ```
 
-Course mode provides role switching on loopback. The staff launcher uses account sign-in with separate server-side permissions for operators, reviewers, and administrators. Citizens can browse and file reports anonymously.
+For a classroom walkthrough using the role selector, double-click `启动课程演示.bat` or run `./start.ps1 -CourseDemo`. This loopback-only mode uses `instance/course/city_sense.sqlite3` by default. Account-based operation keeps new reports tied to the citizen who submitted them. Earlier reports can still be tracked with the original code after signing in as a citizen.
 
 The server refreshes the external sources every 10 minutes. Set `CITYSENSE_POLL_SECONDS=0` to disable polling. Positive values are clamped to at least 60 seconds. The dashboard checks for updates once a minute while its page is visible. Manual refresh remains available.
 
@@ -37,7 +37,7 @@ The server refreshes the external sources every 10 minutes. Set `CITYSENSE_POLL_
 - Subscribe to in-app city alerts by topic in this browser.
 - Request a travel advisory based on available city observations.
 - Submit a facility report, confirm it, then look it up by its tracking code.
-- As an operator, review monitoring trends and investigations queued by rules or citizen reports. Claim escalations and approve, modify, or reject the pending plan.
+- As an operator, review monitoring trends and investigations queued by rules or citizen reports and claim escalations. As a reviewer, approve, modify, or reject pending plans.
 - Execute an approved plan to create an internal work order where applicable. Record a field-verification note before closure. A citizen can follow the linked work order using the original tracking code.
 - As an administrator, adjust bounded rule thresholds, enable or disable data sources and action tools, and review versioned strategy changes.
 
@@ -65,4 +65,4 @@ Run the service and HTTP tests from this directory:
 
 ## Prototype boundaries
 
-The local pilot has managed staff accounts and a durable investigation queue. The optional local Qwen planner selects a read-only follow-up for eligible investigations. Staff retain approval and execution authority. The pilot still needs an institutional deployment environment and authorization for municipal work-order integration. Anonymous queries and report lookup use the existing local service. Report tracking codes are HMAC-derived and stored as keyed digests, with the local secret key kept beside the SQLite database.
+The local pilot has managed accounts and a durable investigation queue. The optional local Qwen planner selects a read-only follow-up for eligible investigations. Staff retain approval and execution authority. The pilot still needs an institutional deployment environment and authorization for municipal work-order integration. Report tracking codes are HMAC-derived and stored as keyed digests, with the local secret key kept beside the SQLite database.

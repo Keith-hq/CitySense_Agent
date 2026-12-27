@@ -1,4 +1,4 @@
-"""Local staff identity and revocable browser sessions for the Xuhui pilot."""
+"""Local CitySense accounts and revocable browser sessions."""
 
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256, scrypt
@@ -10,27 +10,42 @@ from time import monotonic
 import re
 
 
-ROLES = ("operator", "reviewer", "admin")
+ROLES = ("citizen", "operator", "reviewer", "admin")
 SESSION_SECONDS = 8 * 3600
 COOKIE = "citysense_staff"
 _login_slots = BoundedSemaphore(2)
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS staff_accounts (
+ACCOUNT_TABLE = """CREATE TABLE IF NOT EXISTS {table} (
     username TEXT PRIMARY KEY,
-    role TEXT NOT NULL CHECK(role IN ('operator','reviewer','admin')),
+    role TEXT NOT NULL CHECK(role IN ('citizen','operator','reviewer','admin')),
     salt BLOB NOT NULL,
     password_hash BLOB NOT NULL,
     active INTEGER NOT NULL DEFAULT 1
-);
-CREATE TABLE IF NOT EXISTS staff_sessions (
+)"""
+SESSION_TABLE = """CREATE TABLE IF NOT EXISTS {table} (
     digest BLOB PRIMARY KEY,
-    username TEXT NOT NULL REFERENCES staff_accounts(username),
+    username TEXT NOT NULL REFERENCES {accounts}(username),
     csrf TEXT NOT NULL,
     expires_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS staff_sessions_account ON staff_sessions(username);
-"""
+)"""
+SESSION_INDEX = "CREATE INDEX IF NOT EXISTS staff_sessions_account ON staff_sessions(username)"
+SCHEMA = ";\n".join((ACCOUNT_TABLE.format(table="staff_accounts"),
+                      SESSION_TABLE.format(table="staff_sessions", accounts="staff_accounts"), SESSION_INDEX)) + ";"
+
+
+def migrate_accounts(conn) -> None:
+    schema = conn.execute("SELECT sql FROM sqlite_master WHERE name='staff_accounts'").fetchone()[0]
+    if "'citizen'" in schema:
+        return
+    conn.execute(ACCOUNT_TABLE.format(table="staff_accounts_new"))
+    conn.execute(SESSION_TABLE.format(table="staff_sessions_new", accounts="staff_accounts_new"))
+    conn.execute("INSERT INTO staff_accounts_new SELECT username,role,salt,password_hash,active FROM staff_accounts")
+    conn.execute("INSERT INTO staff_sessions_new SELECT digest,username,csrf,expires_at FROM staff_sessions")
+    conn.execute("DROP TABLE staff_sessions")
+    conn.execute("DROP TABLE staff_accounts")
+    conn.execute("ALTER TABLE staff_accounts_new RENAME TO staff_accounts")
+    conn.execute("ALTER TABLE staff_sessions_new RENAME TO staff_sessions")
+    conn.execute(SESSION_INDEX)
 
 
 def _password_hash(password: str, salt: bytes) -> bytes:

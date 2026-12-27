@@ -30,11 +30,10 @@ HOST = os.environ.get("CITYSENSE_HOST", "127.0.0.1")
 PUBLIC_ORIGIN = os.environ.get("CITYSENSE_PUBLIC_ORIGIN", "").strip().rstrip("/")
 SERVICE_STUB = os.environ.get("CITYSENSE_SERVICE_STUB", "0" if PUBLIC_ORIGIN else "1") == "1"
 COURSE_MODE = os.environ.get("CITYSENSE_COURSE_MODE") == "1" and not PUBLIC_ORIGIN and HOST in {"127.0.0.1", "localhost"}
+COURSE_DATA = COURSE_MODE or (not PUBLIC_ORIGIN and os.environ.get("CITYSENSE_COURSE_DATA") == "1")
 service = CitySenseService(Database(), service_stub=SERVICE_STUB)
 staff_auth = StaffAuth(service.db)
-with service.db.reader() as identity_db:
-    has_staff_accounts = bool(identity_db.execute("SELECT 1 FROM staff_accounts LIMIT 1").fetchone())
-STAFF_MODE = os.environ.get("CITYSENSE_STAFF_AUTH") == "1" or has_staff_accounts
+STAFF_MODE = not COURSE_MODE
 STAFF_ORIGINS = {f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"}
 if PUBLIC_ORIGIN:
     parsed_origin = urlparse(PUBLIC_ORIGIN)
@@ -146,12 +145,7 @@ class Handler(BaseHTTPRequestHandler):
 
     @cached_property
     def _staff_mode(self) -> bool:
-        if COURSE_MODE:
-            return False
-        if STAFF_MODE:
-            return True
-        with service.db.reader() as conn:
-            return bool(conn.execute("SELECT 1 FROM staff_accounts LIMIT 1").fetchone())
+        return STAFF_MODE
 
     @cached_property
     def _session_token(self) -> str:
@@ -193,10 +187,10 @@ class Handler(BaseHTTPRequestHandler):
         return f"{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={age}{flags}"
 
     def _require(self, *roles: str) -> str:
+        if self._staff_mode and not self._staff:
+            raise ServiceError("请先登录 CitySense 账号。", 401)
         role = self._role()
         if role not in roles:
-            if self._staff_mode and not self._staff:
-                raise ServiceError("请先登录工作人员账号。", 401)
             raise ServiceError("当前账号无权执行此操作。", 403)
         return role
 
@@ -241,27 +235,29 @@ class Handler(BaseHTTPRequestHandler):
                 role = self._role()
                 if self._staff_mode:
                     snapshot["access_role"] = role
+                    snapshot["access_account"] = self._staff["username"] if self._staff else None
                 if role == "citizen":
-                    if COURSE_MODE:
-                        example = course_weather_and_air(datetime.now(LOCAL_TZ))
-                        snapshot["live_weather"] = example["weather"]
-                        snapshot["course_air"] = example["air"]
-                        snapshot["forecast"] = example["forecast"]
-                    else:
-                        snapshot["live_weather"] = service.live_services.current_weather()
+                    weather = service.live_services.citizen_weather(
+                        model_enabled=any(row["id"] == "open-meteo-weather" and row["enabled"] for row in snapshot["sources"]),
+                        course_mode=COURSE_DATA,
+                    )
+                    snapshot["live_weather"] = weather["weather"]
+                    snapshot["forecast"] = weather["forecast"]
+                    if COURSE_DATA:
+                        snapshot["course_air"] = course_weather_and_air(datetime.now(LOCAL_TZ))["air"]
                     traffic_enabled = SERVICE_STUB and any(
                         row["id"] == "citysense-mock-traffic" and row["enabled"] for row in snapshot["sources"]
                     )
                     if traffic_enabled:
                         snapshot["course_traffic"] = course_traffic_snapshot(datetime.now(LOCAL_TZ))
-                    if COURSE_MODE:
+                    if COURSE_DATA:
                         snapshot["course_traffic_enabled"] = traffic_enabled
                     snapshot["events"] = []
                     snapshot["rules"] = []
                     snapshot["sources"] = []
                     snapshot["stats"] = {}
                     snapshot["tools"] = []
-                    snapshot["alerts"] = service.public_alerts(citizen=True, course_mode=COURSE_MODE)
+                    snapshot["alerts"] = service.public_alerts(citizen=True, course_mode=COURSE_DATA)
                     snapshot.pop("strategy", None)
                     snapshot.pop("config_version", None)
                     snapshot.pop("config_changes", None)
@@ -328,10 +324,9 @@ class Handler(BaseHTTPRequestHandler):
             role = self._role()
             actor = self._actor()
             if path == "/api/citizen/query":
-                self._require("citizen", "operator", "reviewer", "admin")
                 return self._json(200, service.query_city(
                     str(body.get("question", "")), citizen=role == "citizen",
-                    service_stub=SERVICE_STUB, course_mode=COURSE_MODE,
+                    service_stub=SERVICE_STUB, course_mode=COURSE_DATA,
                 ))
             if path == "/api/citizen/trip":
                 mode = str(body.get("mode", ""))
@@ -341,16 +336,16 @@ class Handler(BaseHTTPRequestHandler):
                 if any(service._contains_sensitive_identifier(name) for name in (origin, destination)):
                     raise ServiceError("请填写公共地点名称，避免输入联系方式或证件号码。")
                 return self._json(200, service.live_services.trip(origin, destination, mode, service_stub=SERVICE_STUB))
-            if path == "/api/reports":
+            if path in {"/api/reports", "/api/reports/lookup", "/api/reports/supplement"}:
                 self._require("citizen")
-                return self._json(201, service.submit_report(body, actor))
-            if path in {"/api/reports/lookup", "/api/reports/supplement"}:
+                owner = self._staff["username"] if self._staff else None
+                if path == "/api/reports":
+                    return self._json(201, service.submit_report(body, actor, owner=owner))
                 if not self._allow_report_lookup():
                     raise ServiceError("查询次数过多，请稍后重试。", 429)
                 if path == "/api/reports/supplement":
-                    self._require("citizen")
-                    return self._json(200, service.supplement_report(body, actor))
-                return self._json(200, service.lookup_report(str(body.get("tracking_code", ""))))
+                    return self._json(200, service.supplement_report(body, actor, owner=owner))
+                return self._json(200, service.lookup_report(str(body.get("tracking_code", "")), owner=owner))
             if path == "/api/data/refresh":
                 self._require("operator")
                 readings = service.refresh_data(actor)
@@ -387,7 +382,7 @@ class Handler(BaseHTTPRequestHandler):
             if len(parts) == 5 and parts[:3] == ["", "api", "events"] and parts[4] == "actions":
                 self._require("operator")
                 return self._json(200, service.execute_approved_plan(
-                    parts[3], body, actor, staff_approved=self._staff_mode, course_mode=COURSE_MODE,
+                    parts[3], body, actor, staff_approved=self._staff_mode, course_mode=COURSE_DATA,
                 ))
             if len(parts) == 5 and parts[:3] == ["", "api", "events"] and parts[4] == "closure":
                 self._require("operator")

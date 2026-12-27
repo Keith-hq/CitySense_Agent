@@ -9,8 +9,8 @@ from threading import BoundedSemaphore, Lock
 from time import monotonic, sleep
 from urllib.parse import urlencode, urlsplit
 
-from .city_data import LOCAL_TZ
-from .mock_data import COURSE_BUS_DEFAULT_STOP, course_bus_arrivals, course_facility_snapshot, course_trip_options
+from .city_data import LOCAL_TZ, fetch_city_data, weather_description
+from .mock_data import COURSE_BUS_DEFAULT_STOP, course_bus_arrivals, course_facility_snapshot, course_trip_options, course_weather_and_air
 from .providers import ProviderUnavailable, _get_json
 
 
@@ -321,12 +321,14 @@ class LiveCityServices:
         self.transit_token = os.environ.get("CITYSENSE_TRANSIT_FEED_TOKEN", "").strip()
         self._traffic_lock = Lock()
         self._weather_lock = Lock()
+        self._model_weather_lock = Lock()
         self._facility_lock = Lock()
         self._transit_lock = Lock()
         self._parking_lock = Lock()
         self._route_slots = BoundedSemaphore(2)
         self._road_cache = OrderedDict()
         self._weather_cache = (0.0, None)
+        self._model_weather_cache = (0.0, None, {})
         self._parking_cache = (0.0, [])
         self._facilities = []
         self._next_facility_fetch = 0.0
@@ -421,6 +423,39 @@ class LiveCityServices:
             if weather and datetime.now(LOCAL_TZ) - datetime.fromisoformat(weather["observed_at"]) <= MAX_WEATHER_AGE:
                 return weather
             return None
+
+    def citizen_weather(self, *, model_enabled: bool, course_mode: bool,
+                        include_current: bool = True, include_forecast: bool = True) -> dict:
+        weather = self.current_weather() if include_current else None
+        forecast = None
+        if model_enabled and (include_forecast or (include_current and weather is None)):
+            with self._model_weather_lock:
+                expires, fetched_at, data = self._model_weather_cache
+                if expires <= monotonic():
+                    try:
+                        data = fetch_city_data(include_air=False)
+                    except ProviderUnavailable:
+                        data = {}
+                    fetched_at = datetime.now(LOCAL_TZ)
+                    self._model_weather_cache = (monotonic() + (60 if data else 15), fetched_at, data)
+            now = datetime.now(LOCAL_TZ)
+            if include_current and weather is None:
+                observed_at = _feed_time(data.get("weather_observed_at"))
+                temperature = data.get("temperature_2m")
+                description = weather_description(data.get("weather_code"))
+                if (observed_at and -timedelta(minutes=2) <= now - observed_at <= MAX_WEATHER_AGE
+                        and temperature is not None and description != "未知天气代码"):
+                    weather = {"temperature": temperature, "description": description,
+                               "observed_at": observed_at.isoformat(), "estimated": True}
+            if include_forecast and data.get("forecast"):
+                forecast = {**data["forecast"], "fetched_at": fetched_at.isoformat(), "current": True}
+        if course_mode and ((include_current and weather is None) or (include_forecast and forecast is None)):
+            example = course_weather_and_air(datetime.now(LOCAL_TZ))
+            if include_current and weather is None:
+                weather = example["weather"]
+            if include_forecast and forecast is None:
+                forecast = example["forecast"]
+        return {"weather": weather, "forecast": forecast}
 
     def parking_places(self) -> list[dict]:
         if not self.amap_key:

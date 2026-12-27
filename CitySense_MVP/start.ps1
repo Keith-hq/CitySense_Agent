@@ -3,11 +3,12 @@ param([switch]$Staff, [switch]$CourseDemo)
 $ErrorActionPreference = 'Stop'
 $serverPath = Join-Path $PSScriptRoot 'server.py'
 if ($CourseDemo) { $env:CITYSENSE_PUBLIC_ORIGIN = '' }
-if (($Staff -and -not $CourseDemo) -or $env:CITYSENSE_PUBLIC_ORIGIN) {
-    $env:CITYSENSE_COURSE_MODE = '0'
-    $env:CITYSENSE_STAFF_AUTH = '1'
-} else {
-    $env:CITYSENSE_COURSE_MODE = '1'
+if ($CourseDemo -and -not $env:CITYSENSE_DB_PATH) {
+    $env:CITYSENSE_DB_PATH = Join-Path $PSScriptRoot 'instance/course/city_sense.sqlite3'
+}
+$env:CITYSENSE_COURSE_MODE = if ($CourseDemo) { '1' } else { '0' }
+$env:CITYSENSE_COURSE_DATA = if ($CourseDemo -or (-not $Staff -and -not $env:CITYSENSE_PUBLIC_ORIGIN)) { '1' } else { '0' }
+if ($CourseDemo) {
     $env:CITYSENSE_SERVICE_STUB = '1'
 }
 

@@ -1,17 +1,39 @@
 import json
 import os
+import sqlite3
 import tempfile
 import threading
 import unittest
 import urllib.error
 import urllib.request
 import uuid
+from contextlib import closing
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
 from citysense.db import Database
 from citysense.service import CitySenseService
+from citysense.staff_auth import ACCOUNT_TABLE, SESSION_TABLE, StaffAuth
+
+
+class AccountMigrationTests(unittest.TestCase):
+    def test_existing_staff_sessions_survive_citizen_account_migration(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "legacy.sqlite3"
+            with closing(sqlite3.connect(path)) as conn, conn:
+                conn.execute(ACCOUNT_TABLE.format(table="staff_accounts").replace("'citizen',", ""))
+                conn.execute(SESSION_TABLE.format(table="staff_sessions", accounts="staff_accounts"))
+                conn.execute("INSERT INTO staff_accounts VALUES('old-operator','operator',x'00',x'01',1)")
+                conn.execute("INSERT INTO staff_sessions VALUES(x'02','old-operator','saved-csrf','2099-01-01')")
+            database = Database(path)
+            auth = StaffAuth(database)
+            auth.set_account("new-citizen", "citizen", "test-password-only-for-migration")
+            with database.reader() as conn:
+                session = conn.execute("SELECT username,csrf FROM staff_sessions").fetchone()
+                self.assertEqual(tuple(session), ("old-operator", "saved-csrf"))
+                self.assertEqual(conn.execute("PRAGMA foreign_key_check").fetchall(), [])
+            self.assertEqual({row["role"] for row in auth.list_accounts()}, {"operator", "citizen"})
 
 
 class CitySenseHttpTests(unittest.TestCase):
@@ -32,6 +54,9 @@ class CitySenseHttpTests(unittest.TestCase):
         app_server.service = CitySenseService(Database(cls.db_path), live_fetcher=lambda: {"live": False})
         cls.httpd = ThreadingHTTPServer(("127.0.0.1", 0), app_server.Handler)
         cls.base_url = f"http://127.0.0.1:{cls.httpd.server_port}"
+        cls.mode = patch.multiple(app_server, STAFF_MODE=False, COURSE_MODE=True, STAFF_ORIGINS={cls.base_url})
+        cls.mode.start()
+        cls.addClassCleanup(cls.mode.stop)
         cls.thread = threading.Thread(target=cls.httpd.serve_forever, daemon=True)
         cls.thread.start()
 
@@ -48,7 +73,7 @@ class CitySenseHttpTests(unittest.TestCase):
             self.base_url + path,
             data=payload,
             method=method,
-            headers={"X-Demo-Role": role, "Content-Type": "application/json"},
+            headers={"X-Demo-Role": role, "Content-Type": "application/json", "Origin": self.base_url},
         )
         try:
             with urllib.request.urlopen(request, timeout=3) as response:
@@ -150,7 +175,7 @@ class CitySenseHttpTests(unittest.TestCase):
         self.assertEqual(event["evidence"][0]["source_name"], "市民报修记录")
         status, _, body = self.request(
             f"/api/events/{report['event_id']}/plans/{plan['id']}/decision",
-            role="operator",
+            role="reviewer",
             method="POST",
             body={"decision": "APPROVE", "expected_version": plan["version"]},
         )

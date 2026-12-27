@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
-from .staff_auth import SCHEMA as STAFF_SCHEMA
+from .staff_auth import SCHEMA as STAFF_SCHEMA, migrate_accounts
 
 
 REPORT_REGION = "上海 · 徐汇区"
@@ -210,6 +210,7 @@ CREATE TABLE IF NOT EXISTS reports (
     idempotency_digest TEXT NOT NULL UNIQUE,
     request_digest TEXT NOT NULL,
     created_at TEXT NOT NULL,
+    owner_username TEXT REFERENCES staff_accounts(username),
     FOREIGN KEY(event_id) REFERENCES events(id)
 );
 CREATE INDEX IF NOT EXISTS reports_by_event ON reports(event_id);
@@ -331,6 +332,10 @@ class Database:
             connection.executescript(SCHEMA + STAFF_SCHEMA)
         report_key_migrated = False
         with self.transaction() as connection:
+            migrate_accounts(connection)
+            report_columns = {row['name'] for row in connection.execute('PRAGMA table_info(reports)')}
+            if 'owner_username' not in report_columns:
+                connection.execute("ALTER TABLE reports ADD COLUMN owner_username TEXT REFERENCES staff_accounts(username)")
             source_columns = {row['name'] for row in connection.execute('PRAGMA table_info(sources)')}
             if 'enabled' not in source_columns:
                 connection.execute('ALTER TABLE sources ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1')

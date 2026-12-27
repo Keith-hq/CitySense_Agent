@@ -28,8 +28,13 @@ const exampleReport = {
 };
 
 function readRecentReport() {
-  try { return JSON.parse(sessionStorage.getItem('citysense-recent-report') || 'null'); }
+  try { return JSON.parse(sessionStorage.getItem(reportStorageKey('recent-report')) || 'null'); }
   catch { return null; }
+}
+
+function reportStorageKey(kind) {
+  const account = state.auth.account?.username;
+  return `citysense-${kind}${account ? `:${account}` : ''}`;
 }
 
 const state = {
@@ -44,7 +49,7 @@ const state = {
   queryError: '',
   queryBusy: false,
   reportResult: null,
-  recentReport: readRecentReport(),
+  recentReport: null,
   reportPending: false,
   reportAttempt: null,
   trackingResult: null,
@@ -128,27 +133,28 @@ function toast(message, type = 'success') {
   setTimeout(() => item.remove(), 3600);
 }
 
-async function reload({ updateDrawer = false } = {}) {
+async function reload({ updateDrawer = false, expectedDrawer = null } = {}) {
   const sequence = ++reloadSequence;
   const role = state.role;
+  const isCurrent = () => role === state.role && sequence === reloadSequence && (!expectedDrawer || state.drawer === expectedDrawer);
   const previousAlerts = state.data?.alerts;
   let data;
   try {
     data = await api('/api/bootstrap');
-    if (role !== state.role || sequence !== reloadSequence) return;
-    if (state.auth.mode === 'staff' && data.access_role && data.access_role !== role) {
+    if (!isCurrent()) return;
+    if (state.auth.mode === 'staff' && (data.access_role !== role || data.access_account !== (state.auth.account?.username || null))) {
       await startSession();
       return;
     }
     if (role === 'operator' || role === 'reviewer') data.events = (await api('/api/events')).events;
   } catch (error) {
-    if (sequence !== reloadSequence) return;
+    if (!isCurrent()) return;
     throw error;
   }
-  if (role !== state.role || sequence !== reloadSequence) return;
+  if (!isCurrent()) return;
   state.data = data;
   render();
-  if (updateDrawer && state.drawer === 'event') refreshDrawer();
+  if (updateDrawer && ['event', 'weather'].includes(state.drawer)) refreshDrawer();
   if (state.drawer === 'alerts') refreshDrawer();
   if (role === 'citizen' && previousAlerts && state.alertPreferences.enabled) {
     const previousIds = new Set(previousAlerts.filter(alertMatchesPreferences).map(alert => alert.id));
@@ -157,8 +163,8 @@ async function reload({ updateDrawer = false } = {}) {
   }
 }
 
-async function setRole(role) {
-  if (state.data && state.role === role) return;
+async function setRole(role, { newSession = false } = {}) {
+  if (!newSession && state.data && state.role === role) return;
   closeDrawer({ restoreFocus: false });
   eventSequence++;
   state.role = role;
@@ -173,34 +179,50 @@ async function setRole(role) {
   await reload();
 }
 
-function applySession(session) {
+async function applySession(session) {
+  const changed = state.auth.mode !== session.mode || state.auth.account?.username !== session.account?.username ||
+    state.auth.account?.role !== session.account?.role;
   state.auth = session;
-  setRole(session.account?.role || 'citizen').catch(showLoadError);
-  render();
+  if (changed) {
+    state.reportResult = null;
+    state.reportDraft = emptyReportDraft();
+    state.reportAttempt = null;
+    state.reportPending = false;
+    state.trackingDraft = '';
+    state.trackingResult = null;
+    state.recentReport = session.mode === 'demo' || session.account?.role === 'citizen' ? readRecentReport() : null;
+  }
+  await setRole(session.account?.role || 'citizen', { newSession: changed });
 }
 
 async function startSession() {
-  applySession(await api('/api/auth/session'));
+  await applySession(await api('/api/auth/session'));
 }
 
 document.querySelector('#staff-account').addEventListener('click', async () => {
   if (state.auth.account) {
     try {
       const session = await api('/api/auth/logout', { method: 'POST', body: '{}' });
-      applySession(session);
+      await applySession(session);
     } catch (error) { showError(error); }
     return;
   }
-  openModal('工作人员登录', `<div class="drawer-form">
+  openAccountLogin();
+});
+
+function openAccountLogin(afterLogin) {
+  openModal('账号登录', `<div class="drawer-form">
+    ${afterLogin ? '<p>请用市民账号登录后继续。</p>' : ''}
     <label class="form-label">账号<input class="field" name="username" autocomplete="username" maxlength="64" required /></label>
     <label class="form-label">密码<input type="password" class="field" name="password" autocomplete="current-password" maxlength="256" required /></label>
   </div>`, async data => {
     const session = await api('/api/auth/login', {
       method: 'POST', body: JSON.stringify({ username: data.get('username'), password: data.get('password') }),
     });
-    applySession(session);
+    await applySession(session);
+    if (session.account.role === 'citizen' && afterLogin) await afterLogin();
   }, '登录');
-});
+}
 
 function goTo(page) {
   if (state.role === 'citizen' && page !== 'city') return;
@@ -294,15 +316,16 @@ function icon(name) {
 function render() {
   const staffButton = document.querySelector('#staff-account');
   staffButton.hidden = state.auth.mode !== 'staff';
-  staffButton.textContent = state.auth.account ? '退出登录' : '工作人员登录';
+  staffButton.textContent = state.auth.account ? '退出登录' : '账号登录';
   staffButton.title = state.auth.account?.username || '';
   document.querySelector('.role-switch').hidden = state.auth.mode !== 'demo';
   document.querySelectorAll('[data-role]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.role === state.role)));
   const nav = document.querySelector('.main-nav');
   const view = `${state.role}:${state.page}`;
-  document.querySelector('#workspace-label').textContent = {
+  const workspace = {
     citizen: '市民服务台', operator: '运营工作台', reviewer: '方案审批台', admin: '管理工作台',
   }[state.role];
+  document.querySelector('#workspace-label').textContent = state.auth.account ? `${workspace} · ${state.auth.account.username}` : workspace;
   document.querySelector('.sidebar-course').hidden = !state.auth.course;
   document.querySelector('.brand small').textContent = state.auth.course ? '徐汇 · 课程工作台' : '徐汇城市服务';
   if (state.auth.course) document.querySelector('#install-app').hidden = true;
@@ -391,11 +414,11 @@ function syncQuery() {
   main.querySelector('#query-feedback').innerHTML = queryFeedback();
 }
 
-function summaryMetric({ title, action, item, value, detail, label, timeLabel = '' }) {
+function summaryMetric({ title, action, item, value, detail, label, timeLabel = '', observedAt = item?.observed_at }) {
   const status = item?.simulated && !state.auth.course ? '演示数据'
     : item && item.source_status !== 'ONLINE' ? '来源暂不可用'
     : item?.current === false ? '观测已过期' : '';
-  const timestamp = item?.observed_at ? timeTag(item.observed_at, Boolean(status)) : '';
+  const timestamp = observedAt ? timeTag(observedAt, Boolean(status)) : '';
   return `<button class="city-condition" type="button" data-action="${action}" aria-label="${label}" aria-describedby="${action}-reading" aria-haspopup="dialog">
     <span class="condition-label">${icon(action === 'open-weather' ? 'weather' : 'air')}${title}</span>
     <span id="${action}-reading">
@@ -414,12 +437,17 @@ function plainWeatherDescription(description) {
   return description === '未知天气代码' ? undefined : description;
 }
 
+function citizenWeatherLabel(weather) {
+  if (weather.simulated) return '参考天气';
+  return weather.estimated ? '天气估算' : '天气实况';
+}
+
 function cityConditions() {
   const isCitizen = state.role === 'citizen';
   const observation = isCitizen ? currentCitizenMetric : metricFor;
   const live = isCitizen ? state.data.live_weather : null;
-  const temperature = live ? { ...live, value: live.temperature, source_status: 'ONLINE' } : observation('temperature_2m');
-  const condition = live || observation('weather_code');
+  const temperature = isCitizen ? (live && { ...live, value: live.temperature, source_status: 'ONLINE' }) : observation('temperature_2m');
+  const condition = isCitizen ? live : observation('weather_code');
   const air = isCitizen ? state.data.course_air || observation('china_aqi') : observation('european_aqi');
   const description = plainWeatherDescription(condition?.description);
   const matchingCondition = condition?.observed_at === temperature?.observed_at ? description : undefined;
@@ -430,9 +458,10 @@ function cityConditions() {
     <div class="city-conditions">
       ${summaryMetric({ title: '天气与预报', action: 'open-weather', label: '查看天气与预报',
         item: temperature || condition, value: weatherValue, detail: matchingCondition,
-        timeLabel: live && !live.simulated ? '实况发布' : live?.simulated ? '' : isCitizen ? '天气估算' : '' })}
+        timeLabel: live ? citizenWeatherLabel(live) : '' })}
       ${summaryMetric({ title: '空气质量', action: 'open-air', label: '查看空气质量',
-        item: air, value: airValue,
+        item: isCitizen ? null : air, value: airValue,
+        observedAt: air?.observed_at, timeLabel: isCitizen ? '更新时间' : '',
         detail: !isCitizen && air?.current && !air.simulated ? air.aqi_category : undefined })}
     </div>
     ${isCitizen ? '' : environmentalAttribution([temperature, condition, air].filter(Boolean))}
@@ -608,18 +637,16 @@ function createTravelAdvice(route) {
   const { origin, destination, mode } = state.travelDraft;
   const modeLabels = { walk: '步行', cycle: '骑行', transit: '公共交通', drive: '驾车' };
   const air = currentCitizenMetric('china_aqi');
-  const rain = currentCitizenMetric('rain');
   const live = state.data.live_weather;
-  const weather = live?.description || plainWeatherDescription(currentCitizenMetric('weather_code')?.description);
   const facts = [];
   if (air) facts.push(`徐汇区空气质量为${air.aqi_category}`);
-  if (weather) facts.push(`${live ? '天气实况' : '天气估算'} · ${weather}`);
+  if (live) facts.push(`${citizenWeatherLabel(live)} · ${live.description}`);
 
   const advice = [];
   if ((mode === 'walk' || mode === 'cycle') && air?.value > 100) {
     advice.push('出门前可查看上海官方发布的空气质量提示。');
   }
-  if (live ? live.description.includes('雨') : rain?.value > 0) {
+  if (live?.description.includes('雨')) {
     advice.push('现在可能有雨，出门可带伞。');
   }
   if (mode === 'transit' && route?.status === 'ok') {
@@ -681,11 +708,12 @@ function renderWeather() {
   const hourly = (forecast?.hourly || []).filter(row => Date.parse(row.valid_at) + 3600000 > Date.now()).slice(0, 6);
   if (state.role === 'citizen') {
     const live = state.data.live_weather;
-    return `${live ? `<p><strong>${live.simulated ? '徐汇区天气' : '徐汇区天气实况'}</strong> · ${esc(live.description)} · ${number(live.temperature, 1)} 度</p><p class="metadata">${timeTag(live.observed_at)} ${live.simulated ? '更新' : '发布'}</p>` : '<p class="muted">徐汇区天气实况暂未更新</p>'}
-      ${forecast?.current === false ? '<p class="stale">预报暂未更新</p>' : ''}
+    const place = live?.estimated ? '徐家汇附近' : '徐汇区';
+    return `${live ? `<p><strong>${place}${citizenWeatherLabel(live)}</strong> · ${esc(live.description)} · ${number(live.temperature, 1)} 度</p><p class="metadata">${timeTag(live.observed_at)} ${live.simulated ? '更新' : live.estimated ? '数据时间' : '发布'}</p>` : '<p class="muted">徐汇区天气实况暂未更新</p>'}
+      ${forecast ? `<p class="metadata">${forecast.simulated ? '参考预报' : `预报获取于 ${timeTag(forecast.fetched_at)} · <a href="https://open-meteo.com/">预报来源</a>`}</p>
       ${forecastTable('未来六小时', hourly)}
-      ${forecastTable('近三天', forecast?.daily || [], true)}
-      ${state.auth.course ? '' : '<p class="data-attribution"><a href="https://www.weather.com.cn/shanghai/tqsk/">查看上海天气实况</a> · <a href="https://open-meteo.com/">预报来源</a></p>'}`;
+      ${forecastTable('今起三天', forecast.daily || [], true)}` : '<p class="empty-state">暂无天气预报</p>'}
+      <p><a href="https://www.weather.com.cn/weather1dn/101021200.shtml">查看徐汇区官方天气</a></p>`;
   }
   return `${forecastMeta(forecast)}
     ${forecastTable('未来六小时', hourly)}
@@ -700,8 +728,7 @@ function renderAir() {
     return `<section class="air-summary" aria-label="徐汇区空气质量">
       <p class="muted">上海市徐汇区</p>
       <h3>${esc(air?.aqi_category || '暂未更新')}</h3>
-      ${air ? `<p class="metadata">${timeTag(air.observed_at)} ${air.simulated ? '更新' : '发布'}</p>` : ''}
-      ${state.auth.course ? '' : '<p><a href="https://link.sthj.sh.gov.cn/aqi/subarea/subarea.jsp">查看上海官方发布</a></p>'}
+      ${air ? `<p class="metadata">更新时间 ${timeTag(air.observed_at, false)}</p>` : ''}
     </section>`;
   }
   const pollutants = [['pm10', 'PM10'], ['nitrogen_dioxide', '二氧化氮'], ['ozone', '臭氧'],
@@ -1400,7 +1427,9 @@ function showLoadError(error) {
   main.innerHTML = `<section aria-labelledby="load-error"><h1 id="load-error">无法加载工作台</h1><p role="alert">${esc(errorMessage(error))}</p><button class="button primary" type="button" data-action="retry">重试</button></section>`;
 }
 
-document.querySelectorAll('[data-role]').forEach(button => button.addEventListener('click', () => setRole(button.dataset.role).catch(showLoadError)));
+document.querySelectorAll('[data-role]').forEach(button => button.addEventListener('click', () => {
+  if (state.auth.mode === 'demo') setRole(button.dataset.role).catch(showLoadError);
+}));
 document.querySelector('.main-nav').addEventListener('click', event => {
   const button = event.target.closest('[data-nav]');
   if (button) goTo(button.dataset.nav);
@@ -1430,6 +1459,10 @@ async function handleClick(event) {
   const control = event.target.closest('[data-action]');
   if (!control) return;
   const action = control.dataset.action;
+  if (state.auth.mode === 'staff' && !state.auth.account && ['open-report', 'open-tracking', 'example-report'].includes(action)) {
+    openAccountLogin(() => handleClick({ target: control }));
+    return;
+  }
   try {
     if (Object.hasOwn(drawerActions, action)) {
       if (action === 'open-audits') { state.audits = null; state.auditError = ''; }
@@ -1437,6 +1470,7 @@ async function handleClick(event) {
       openDrawer(drawerActions[action], control);
       if (action === 'open-audits') await loadAudits();
       if (action === 'open-history') await loadHistory();
+      if (action === 'open-weather' && state.role === 'citizen') await reload({ updateDrawer: true, expectedDrawer: 'weather' });
     } else if (action === 'close-drawer') closeDrawer();
     else if (action === 'clear-query') {
       state.queryResult = null;
@@ -1568,6 +1602,9 @@ main.addEventListener('submit', async event => {
 
 async function submitReport(form) {
   if (state.reportPending || state.reportResult) return;
+  const account = state.auth.account;
+  const attemptKey = reportStorageKey('report-idempotency-key');
+  const recentKey = reportStorageKey('recent-report');
   const data = new FormData(form);
   const report = {
     issue_type: String(data.get('issue_type') || '').trim(),
@@ -1579,7 +1616,7 @@ async function submitReport(form) {
   const payload = JSON.stringify(report);
   if (state.reportAttempt?.payload !== payload) {
     let previousKey = null;
-    try { previousKey = sessionStorage.getItem('citysense-report-idempotency-key'); } catch {}
+    try { previousKey = sessionStorage.getItem(attemptKey); } catch {}
     state.reportAttempt = { payload, key: previousKey || crypto.randomUUID() };
   }
   state.reportDraft = report;
@@ -1587,7 +1624,7 @@ async function submitReport(form) {
   refreshDrawer();
   let failure;
   const persistAttemptKey = key => {
-    try { sessionStorage.setItem('citysense-report-idempotency-key', key); } catch {}
+    try { sessionStorage.setItem(attemptKey, key); } catch {}
   };
   const send = key => api('/api/reports', {
     method: 'POST',
@@ -1595,26 +1632,31 @@ async function submitReport(form) {
   });
   persistAttemptKey(state.reportAttempt.key);
   try {
+    let result;
     try {
-      state.reportResult = await send(state.reportAttempt.key);
+      result = await send(state.reportAttempt.key);
     } catch (error) {
+      if (state.auth.account !== account) return;
       if (error.status !== 409 || !error.message.includes('其他报修内容')) throw error;
       state.reportAttempt = { payload, key: crypto.randomUUID() };
       persistAttemptKey(state.reportAttempt.key);
-      state.reportResult = await send(state.reportAttempt.key);
+      result = await send(state.reportAttempt.key);
     }
+    if (state.auth.account !== account) return;
+    state.reportResult = result;
     state.reportDraft = emptyReportDraft();
     state.reportAttempt = null;
-    try { sessionStorage.removeItem('citysense-report-idempotency-key'); } catch {}
+    try { sessionStorage.removeItem(attemptKey); } catch {}
     const { event_id, tracking_code } = state.reportResult;
     state.recentReport = { event_id, tracking_code };
-    try { sessionStorage.setItem('citysense-recent-report', JSON.stringify(state.recentReport)); } catch {}
+    try { sessionStorage.setItem(recentKey, JSON.stringify(state.recentReport)); } catch {}
     render();
   } catch (error) {
     failure = error;
   } finally {
-    state.reportPending = false;
+    if (state.auth.account === account) state.reportPending = false;
   }
+  if (state.auth.account !== account) return;
   if (state.drawer === 'report') {
     refreshDrawer(failure ? '[name="issue_type"]' : '.report-result');
     if (failure) showError(failure);

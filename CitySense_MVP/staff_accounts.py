@@ -7,7 +7,7 @@ from citysense.staff_auth import ROLES, StaffAuth
 
 
 def main():
-    parser = argparse.ArgumentParser(description="管理 CitySense 本地工作人员账号")
+    parser = argparse.ArgumentParser(description="管理 CitySense 本地市民和工作人员账号")
     parser.add_argument("--db", type=Path, help="服务器正在使用的 SQLite 路径")
     commands = parser.add_subparsers(dest="command", required=True)
     create = commands.add_parser("set", help="创建账号或重置角色与密码，并撤销已有会话")

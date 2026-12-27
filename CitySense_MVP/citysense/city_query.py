@@ -128,7 +128,9 @@ def _forecast_lines(question: str, forecast: dict | None, *, plain: bool = False
             hourly.append((valid_at, row))
     if not daily and not hourly:
         return ["所问日期暂无天气预报。"]
-    status = "天气预报（预测值）。" if forecast.get("current") else "天气预报可能已过期，仅供历史参考。"
+    status = "参考预报。" if forecast.get("simulated") else (
+        "天气预报（预测值）。" if forecast.get("current") else "天气预报可能已过期，仅供历史参考。"
+    )
     if hourly and ("小时" in question or not requested_dates) and any(term in question for term in RAIN_QUESTIONS):
         probabilities = [
             (valid_at, row["precipitation_probability"])
@@ -140,7 +142,7 @@ def _forecast_lines(question: str, forecast: dict | None, *, plain: bool = False
             summary = f"未来几小时最高降水概率为 {probability:g}%（{valid_at:%m-%d %H:%M}）。"
             if plain:
                 summary = f"接下来几小时，雨雪可能性最高为 {probability:g}%（{valid_at:%H:%M}）。"
-            return [summary] if forecast.get("current") else [status, summary]
+            return [summary] if forecast.get("current") and not forecast.get("simulated") else [status, summary]
     if daily and "小时" not in question:
         return [status, *(f"{row['date']}  {_forecast_values(row, daily=True, plain=plain)}" for row in daily)]
     if hourly:
@@ -151,19 +153,30 @@ def _forecast_lines(question: str, forecast: dict | None, *, plain: bool = False
     return ["所问日期暂无逐小时天气预报。"]
 
 
+def _citizen_air_line(air: dict) -> str:
+    updated = datetime.fromisoformat(air["observed_at"]).astimezone(LOCAL_TZ)
+    return f"徐汇区空气质量为{air['aqi_category']}。更新时间 {updated:%H:%M}。"
+
+
 def _citizen_observations(topic: str, by_metric: dict, requested: tuple, live_weather: dict | None = None) -> list[str]:
     if topic == "空气质量":
         air = by_metric.get("china_aqi")
         if not air or not air["current"] or air["simulated"]:
             return ["徐汇区空气质量暂未更新。"]
-        observed_at = datetime.fromisoformat(air["observed_at"]).astimezone(LOCAL_TZ)
-        return [f"徐汇区空气质量为{air['aqi_category']}。{observed_at:%H:%M} 更新。"]
+        return [_citizen_air_line(air)]
     if live_weather and (not requested or requested == ("temperature_2m",)):
         published_at = datetime.fromisoformat(live_weather["observed_at"])
-        return [f"徐汇区实况 · {live_weather['description']}，气温 {live_weather['temperature']:g} 度。{published_at:%H:%M} 发布。"]
+        label, time_label = "徐汇区实况", "发布"
+        if live_weather.get("estimated"):
+            label, time_label = "徐家汇附近天气估算", "数据时间"
+        elif live_weather.get("simulated"):
+            label, time_label = "徐汇区参考天气", "更新"
+        return [f"{label} · {live_weather['description']}，气温 {live_weather['temperature']:g} 度。{published_at:%H:%M} {time_label}。"]
+    if not requested or requested == ("temperature_2m",):
+        return ["徐汇区天气暂未更新。"]
     allowed = ("weather_code", "temperature_2m", "apparent_temperature", "relative_humidity_2m")
     values = []
-    for metric in (requested or allowed[:2]):
+    for metric in requested:
         item = by_metric.get(metric)
         if metric not in allowed or not item or not item["current"] or item["simulated"]:
             continue
@@ -330,6 +343,7 @@ def summarize_city_query(
     question: str, observations: list[dict], forecast: dict | None, *, citizen: bool = False,
     live_services: LiveCityServices | None = None, traffic_enabled: bool = True, service_stub: bool = False,
     stub_metrics: set[str] | None = None, course_mode: bool = False, course_traffic_enabled: bool = True,
+    weather_model_enabled: bool = True,
 ) -> dict:
     normalized = question.casefold()
     scope_reply = _scope_reply(normalized) if citizen else None
@@ -347,7 +361,6 @@ def summarize_city_query(
     simulated_topics = set()
     parking_places = []
     include_forecast = False
-    course_environment = None
     metro = "地铁" in normalized or bool(re.search(r"m\d{1,2}线", normalized))
     transit_query = citizen and (metro or any(term in normalized for term in (
         "公交", "地铁", "到站", "末班车", "首班车", "下一班",
@@ -386,21 +399,22 @@ def summarize_city_query(
             continue
         wants_forecast = heading == "天气" and any(term in normalized for term in FORECAST_TERMS + ("带伞",))
         lines = []
-        if course_mode and citizen and heading in {"天气", "空气质量"}:
-            if course_environment is None:
-                course_environment = course_weather_and_air(datetime.now(LOCAL_TZ))
-            if heading == "空气质量":
-                air = course_environment["air"]
-                status = datetime.fromisoformat(air["observed_at"])
-                lines = [f"徐汇区空气质量为{air['aqi_category']}。{status:%H:%M} 更新。"]
-                simulated_topics.add("air")
-            else:
-                weather = course_environment["weather"]
-                if wants_forecast:
-                    lines = _forecast_lines(normalized, course_environment["forecast"], plain=True)
-                else:
-                    lines = [f"徐汇区{weather['description']}，气温 {weather['temperature']} 度。"]
-                simulated_topics.add("weather")
+        if course_mode and citizen and heading == "空气质量":
+            air = course_weather_and_air(datetime.now(LOCAL_TZ))["air"]
+            simulated_topics.add("air")
+            sections.append(_citizen_air_line(air))
+            continue
+        if citizen and heading == "天气":
+            use_current = not wants_forecast and (not requested or requested == ("temperature_2m",))
+            weather_data = live_services.citizen_weather(
+                model_enabled=weather_model_enabled, course_mode=course_mode,
+                include_current=use_current, include_forecast=wants_forecast,
+            ) if live_services else {}
+            reading = weather_data.get("forecast" if wants_forecast else "weather")
+            if reading:
+                (simulated_topics if reading.get("simulated") else live_coverage).add("weather")
+            lines = (_forecast_lines(normalized, reading, plain=True) if wants_forecast else
+                     _citizen_observations(heading, by_metric, requested, reading))
             sections.append("\n".join(lines))
             continue
         if wants_forecast:
@@ -437,10 +451,7 @@ def summarize_city_query(
                     live_coverage.update(coverage)
                     simulated_topics.update(simulated)
                 elif not wants_forecast:
-                    live_weather = live_services.current_weather() if heading == "天气" and live_services else None
-                    lines.extend(_citizen_observations(heading, by_metric, requested, live_weather))
-                    if live_weather and (not requested or requested == ("temperature_2m",)):
-                        live_coverage.add("weather")
+                    lines.extend(_citizen_observations(heading, by_metric, requested))
                     air = by_metric.get("china_aqi")
                     if heading == "空气质量" and air and air["current"] and not air["simulated"]:
                         live_coverage.add("air")

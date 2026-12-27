@@ -233,14 +233,16 @@ class CitySenseService:
             (report_id,),
         ).fetchone()
 
-    def _report_by_tracking(self, conn: sqlite3.Connection, token: str) -> sqlite3.Row:
+    def _report_by_tracking(self, conn: sqlite3.Connection, token: str, owner: str | None) -> sqlite3.Row:
         token = token.strip().upper()
         if not token or len(token) > 80:
             raise ServiceError("跟踪凭证格式无效。", 400)
+        digest = self.db.report_digest("lookup", token)
         row = conn.execute(
             "SELECT r.id,r.event_id,r.issue_type,r.status,r.created_at,e.updated_at,e.status AS event_status,e.severity "
-            "FROM reports r JOIN events e ON e.id=r.event_id WHERE r.tracking_digest=? OR r.legacy_tracking_digest=?",
-            (self.db.report_digest("lookup", token), self.db.report_digest("lookup", token)),
+            "FROM reports r JOIN events e ON e.id=r.event_id "
+            "WHERE (r.tracking_digest=? OR r.legacy_tracking_digest=?) AND (r.owner_username=? OR r.owner_username IS NULL)",
+            (digest, digest, owner),
         ).fetchone()
         if row is None:
             raise ServiceError("没有找到该跟踪编号。", 404)
@@ -296,7 +298,7 @@ class CitySenseService:
             self._audit(conn, actor, "REPORT_DETAILS_REQUESTED", "event", event_id, {"kind": kind})
         return self.get_event(event_id)
 
-    def supplement_report(self, body: dict, actor: str) -> dict:
+    def supplement_report(self, body: dict, actor: str, *, owner: str | None = None) -> dict:
         details = body.get("details")
         request_id = body.get("request_id")
         token = body.get("tracking_code")
@@ -307,7 +309,7 @@ class CitySenseService:
         if self._contains_sensitive_identifier(details):
             raise ServiceError("请仅填写公共设施位置或问题说明，避免填写联系方式或证件号码。")
         with self.db.transaction() as conn:
-            report = self._report_by_tracking(conn, token)
+            report = self._report_by_tracking(conn, token, owner)
             request = self._latest_report_update(conn, report["id"])
             if (report["event_status"] != "WAITING_FOR_DETAILS" or not request or request["stage"] != "NEEDS_INFO"
                     or type(request_id) is not int or request_id != request["id"]):
@@ -317,7 +319,7 @@ class CitySenseService:
             self._sync_report_status(conn, report["event_id"], "OPEN", stage="INFO_RECEIVED",
                                      details=details.strip(), request_kind=request["request_kind"])
             self._audit(conn, actor, "REPORT_DETAILS_RECEIVED", "event", report["event_id"], {"request_id": request_id})
-            return self._report_progress(conn, self._report_by_tracking(conn, token))
+            return self._report_progress(conn, self._report_by_tracking(conn, token, owner))
 
     def record_repair_result(self, event_id: str, body: dict, actor: str) -> dict:
         outcome = body.get("outcome")
@@ -808,11 +810,11 @@ class CitySenseService:
                 "JOIN sources s2 ON s2.id=o2.source_id AND s2.enabled=1 WHERE o2.metric=m.metric "
                 f"ORDER BY {LATEST_OBSERVATION_ORDER} LIMIT 1) JOIN sources s ON s.id=o.source_id ORDER BY m.metric"
             ).fetchall()
-            forecast = self._latest_forecast(conn)
+            forecast = self._latest_forecast(conn) if not citizen else None
             if forecast and not forecast.get("source_enabled"):
                 forecast = None
-            traffic_sources = dict(conn.execute(
-                "SELECT id,enabled FROM sources WHERE id IN ('amap-traffic','citysense-mock-traffic')"
+            query_sources = dict(conn.execute(
+                "SELECT id,enabled FROM sources WHERE id IN ('amap-traffic','citysense-mock-traffic','open-meteo-weather')"
             ).fetchall())
             stub_metrics = set()
             if citizen and service_stub:
@@ -826,9 +828,10 @@ class CitySenseService:
             items.append(item)
         return summarize_city_query(
             text, items, forecast, citizen=citizen, live_services=self.live_services,
-            traffic_enabled=bool(traffic_sources.get("amap-traffic")),
+            traffic_enabled=bool(query_sources.get("amap-traffic")),
             service_stub=service_stub, stub_metrics=stub_metrics, course_mode=course_mode,
-            course_traffic_enabled=bool(traffic_sources.get("citysense-mock-traffic")),
+            course_traffic_enabled=bool(query_sources.get("citysense-mock-traffic")),
+            weather_model_enabled=bool(query_sources.get("open-meteo-weather")),
         )
 
     @staticmethod
@@ -847,7 +850,7 @@ class CitySenseService:
                          'current': row['source_status'] == 'ONLINE' and row['source_enabled'] and now - fetched <= timedelta(hours=3)})
         return forecast
 
-    def submit_report(self, body: dict, actor: str) -> dict:
+    def submit_report(self, body: dict, actor: str, *, owner: str | None = None) -> dict:
         issue_type = str(body.get("issue_type", "")).strip()
         description = str(body.get("description", "")).strip()
         location = str(body.get("location", "")).strip()
@@ -875,7 +878,7 @@ class CitySenseService:
         request_digest = self.db.report_digest("report-payload", encode(fingerprint))
         urgent = urgent_selected or bool(URGENT_REPORT_TERMS.search(NEGATED_URGENT_TERMS.sub("", description)))
         with self.db.transaction() as conn:
-            idempotency_digest = self.db.report_digest("submission", key)
+            idempotency_digest = self.db.report_digest("submission", encode([owner, key]) if owner else key)
             existing = conn.execute(
                 "SELECT r.*,e.status AS event_status,e.severity FROM reports r "
                 "JOIN events e ON e.id=r.event_id WHERE r.idempotency_digest=?",
@@ -910,8 +913,8 @@ class CitySenseService:
                  "OPEN", REPORT_REGION, REPORT_EVENT_SUMMARY, now, now),
             )
             conn.execute(
-                "INSERT INTO reports(id,event_id,tracking_digest,legacy_tracking_digest,issue_type,description,location,contact,status,idempotency_digest,request_digest,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-                (report_id, event_id, self.db.report_digest("lookup", tracking), None, issue_type, description, location, "", "RECEIVED", idempotency_digest, request_digest, now),
+                "INSERT INTO reports(id,event_id,tracking_digest,legacy_tracking_digest,issue_type,description,location,contact,status,idempotency_digest,request_digest,created_at,owner_username) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (report_id, event_id, self.db.report_digest("lookup", tracking), None, issue_type, description, location, "", "RECEIVED", idempotency_digest, request_digest, now, owner),
             )
             self._sync_report_status(conn, event_id, "OPEN")
             self._audit(conn, actor, "CITIZEN_REPORT_SUBMITTED", "report", report_id, {"event_id": event_id, "issue_type": issue_type})
@@ -929,10 +932,10 @@ class CitySenseService:
                 "urgent": urgent,
             }
 
-    def lookup_report(self, tracking_code: str) -> dict:
+    def lookup_report(self, tracking_code: str, *, owner: str | None = None) -> dict:
         with self.db.reader() as conn:
             conn.execute("BEGIN")
-            return self._report_progress(conn, self._report_by_tracking(conn, tracking_code))
+            return self._report_progress(conn, self._report_by_tracking(conn, tracking_code, owner))
 
     def get_report(self, tracking_code: str) -> dict:
         return self.lookup_report(tracking_code)

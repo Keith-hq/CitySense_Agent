@@ -1,18 +1,20 @@
 # CitySense 试点部署与验证
 
-本地试点入口为 [CitySense](http://127.0.0.1:8000/)。市民可匿名查询和提交问题。运营、审批和管理账号由持有运行主机权限的负责人开通。各角色操作记录使用账号名区分。
+本地试点入口为 [CitySense](http://127.0.0.1:8000/)。访客可查询公开信息，各角色的账号由运行负责人开通。服务端根据登录会话校验权限，操作记录使用账号名区分。
 
 | 角色 | 权限 |
 | --- | --- |
+| 市民 `citizen` | 提交报修、查自己的处理进度、按请求补充资料 |
 | 运营 `operator` | 查看徐汇事件及报修、调查、接管、执行获批方案、现场核验结案 |
 | 审批 `reviewer` | 阅读审查所需的证据和方案，批准、驳回或提交修改版。本人修改的版本由另一位审批员批准 |
 | 管理 `admin` | 配置数据源、规则和动作工具 |
 
-## 开通工作人员账号
+## 开通账号
 
 在 `CitySense_MVP` 目录的 PowerShell 窗口执行下列命令。示例账号名可替换成实际工作人员用户名。命令会在终端提示本人设置密码。
 
 ```powershell
+python .\staff_accounts.py set xh-citizen citizen
 python .\staff_accounts.py set xh-operator operator
 python .\staff_accounts.py set xh-reviewer reviewer
 python .\staff_accounts.py set xh-admin admin
@@ -20,7 +22,7 @@ python .\staff_accounts.py set xh-admin admin
 
 服务使用自定义数据库时，将同一个绝对路径设置给 `CITYSENSE_DB_PATH`，或把 `--db 路径` 放在子命令前。用 `python .\staff_accounts.py list` 查看账号状态，用 `python .\staff_accounts.py disable xh-operator` 停用账号。重置和停用都会废止已有会话。正式试点如需组织身份源、统一撤权或多因素认证，仍需配置组织账号体系。
 
-`启动网站.bat` 默认进入工作人员登录模式。独立课堂演示可以在空的演示数据库上使用 `CITYSENSE_STAFF_AUTH=0`。含工作人员账号的数据库会强制启用登录。
+`启动网站.bat` 默认使用账号登录。`启动课程演示.bat` 以本机演示库启动，可在演示中切换角色。此前没有账号归属的报修仍可在市民登录后按原跟踪编号查询。
 
 ## 本地模型运行
 
@@ -60,7 +62,6 @@ $env:CITYSENSE_LOCAL_PLANNER = '1'
 
 ```powershell
 $env:CITYSENSE_PUBLIC_ORIGIN = 'https://citysense.example.org'
-$env:CITYSENSE_STAFF_AUTH = '1'
 .\start.ps1
 ```
 
@@ -80,9 +81,10 @@ citysense.example.org {
 python tests/pilot_load.py prepare --db $env:TEMP\citysense-acceptance.sqlite3
 ```
 
-启动独立服务时，使用该数据库、端口 8016、`CITYSENSE_STAFF_AUTH=1`、`CITYSENSE_POLL_SECONDS=0`，且将 `CITYSENSE_AMAP_KEY` 留空。另起终端运行以下 HTTP、Chrome 和模型验收。Chrome 需要本机 Playwright，模型验收需先启动本地规划器。
+启动独立服务时，使用该数据库、端口 8016、`CITYSENSE_POLL_SECONDS=0`，且将 `CITYSENSE_AMAP_KEY` 留空。HTTP 脚本运行时会提示输入验收市民的密码。Chrome 需要本机 Playwright，模型验收需先启动本地规划器。
 
 ```powershell
+python .\staff_accounts.py --db $env:TEMP\citysense-acceptance.sqlite3 set load-citizen citizen
 python tests/pilot_load.py load --db $env:TEMP\citysense-acceptance.sqlite3 --output http-results.json
 node tests/pilot_browser.cjs
 python tests/pilot_model.py --cases 100 --output model-results.json

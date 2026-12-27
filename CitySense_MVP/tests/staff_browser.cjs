@@ -10,13 +10,26 @@ const db = path.join(mkdtempSync(path.join(tmpdir(), 'citysense-staff-')), 'test
 const port = Number(process.env.CITYSENSE_STAFF_TEST_PORT || 8019);
 const base = `http://127.0.0.1:${port}`;
 const python = process.env.CITYSENSE_PYTHON || 'python';
-const roles = ['operator', 'reviewer', 'admin'];
+const roles = ['citizen', 'operator', 'reviewer', 'admin'];
 const credentials = roles.map(role => [`test-${role}`, role, randomBytes(21).toString('base64url')]);
+const otherCitizen = ['test-other-citizen', 'citizen', randomBytes(21).toString('base64url')];
 const investigationSamples = Number(process.env.CITYSENSE_INVESTIGATION_UI_SAMPLES || 0);
-const env = { ...process.env, CITYSENSE_DB_PATH: db, CITYSENSE_PORT: String(port), CITYSENSE_STAFF_AUTH: '1',
+const env = { ...process.env, CITYSENSE_DB_PATH: db, CITYSENSE_PORT: String(port), CITYSENSE_COURSE_MODE: '0', CITYSENSE_COURSE_DATA: '0',
   CITYSENSE_HOST: '127.0.0.1', CITYSENSE_PUBLIC_ORIGIN: '', CITYSENSE_SERVICE_STUB: '1',
   CITYSENSE_POLL_SECONDS: '0', CITYSENSE_AMAP_KEY: '', CITYSENSE_LOCAL_PLANNER: '0',
   CITYSENSE_FACILITY_FEED_URL: '', CITYSENSE_TRANSIT_FEED_URL: '' };
+
+async function login(page, [username, role, password], { modalAlreadyOpen = false } = {}) {
+  if (!modalAlreadyOpen) await page.locator('#staff-account').click();
+  await page.locator('[name=username]').fill(username);
+  await page.locator('[name=password]').fill(password);
+  await page.locator('#modal-form button[type=submit]').click();
+  await page.getByRole('button', { name: '退出登录' }).waitFor();
+  await page.locator('#modal-form').waitFor({ state: 'hidden' });
+  const state = await page.request.get(base + '/api/auth/session').then(result => result.json());
+  assert.equal(state.account.role, role);
+  return state.account.csrf;
+}
 
 async function walkthrough(browser, staff, read) {
   const scenarios = [];
@@ -46,6 +59,7 @@ async function walkthrough(browser, staff, read) {
     });
     await check('紧急报修提交和进度查询', width, async () => {
       await page.getByRole('button', { name: '报告设施问题' }).click();
+      await login(page, credentials[0], { modalAlreadyOpen: true });
       const form = page.locator('#report-form');
       await form.getByRole('link', { name: '医疗急救 120' }).waitFor();
       await form.getByLabel('问题描述').fill('测试道路坍塌，有人员受伤，需要紧急救援。');
@@ -121,7 +135,7 @@ async function main() {
     'from citysense.staff_auth import StaffAuth',
     'auth = StaffAuth(Database())',
     'for username, role, password in json.load(sys.stdin): auth.set_account(username, role, password)',
-  ].join('\n')], { env, input: JSON.stringify(credentials), encoding: 'utf8' });
+  ].join('\n')], { env, input: JSON.stringify([...credentials, otherCitizen]), encoding: 'utf8' });
   assert.equal(setup.status, 0, setup.stderr);
   const server = spawn(python, ['-u', 'server.py'], { env, windowsHide: true, stdio: 'ignore' });
   let browser;
@@ -147,32 +161,38 @@ async function main() {
       assert.equal(fixtures.status, 0, fixtures.stderr);
     }
     browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
-    const citizen = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    assert.equal((await citizen.request.get(base + '/api/events', { headers: { 'X-Demo-Role': 'operator' } })).status(), 401);
-    const submit = await citizen.request.post(base + '/api/reports', { headers: { Origin: base }, data: {
+    const guest = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    assert.equal((await guest.request.get(base + '/api/events', { headers: { 'X-Demo-Role': 'operator' } })).status(), 401);
+    const reportBody = {
       issue_type: '道路设施', description: '路口设施破损，申请演练核查。', location: '试点演练路口',
       confirmed: true, idempotency_key: randomUUID(),
-    } });
-    assert.equal(submit.status(), 201);
-    const report = await submit.json();
-    const eventPath = `/api/events/${report.event_id}`;
+    };
+    assert.equal((await guest.request.post(base + '/api/reports', { headers: { Origin: base }, data: reportBody })).status(), 401);
 
     const staff = {};
-    for (const [username, role, password] of credentials) {
+    for (const account of credentials) {
+      const role = account[1];
       const page = await browser.newPage();
       await page.goto(base);
-      await page.locator('#staff-account').click();
-      await page.locator('[name=username]').fill(username);
-      await page.locator('[name=password]').fill(password);
-      await page.locator('#modal-form button[type=submit]').click();
-      await page.getByRole('button', { name: '退出登录' }).waitFor();
-      const state = await page.request.get(base + '/api/auth/session').then(result => result.json());
-      assert.equal(state.account.role, role);
-      staff[role] = { page, csrf: state.account.csrf };
+      staff[role] = { page, csrf: await login(page, account) };
+      assert.equal(await page.getByRole('group', { name: '演示角色' }).count(), 0);
     }
     const read = async (role, route) => staff[role].page.request.get(base + route);
     const send = async (role, route, data, csrf = staff[role].csrf) =>
       staff[role].page.request.post(base + route, { headers: { Origin: base, 'X-CitySense-CSRF': csrf }, data });
+    const submit = await send('citizen', '/api/reports', reportBody);
+    assert.equal(submit.status(), 201);
+    const report = await submit.json();
+    const eventPath = `/api/events/${report.event_id}`;
+    const lookup = { tracking_code: report.tracking_code };
+    assert.equal((await send('citizen', '/api/reports/lookup', lookup)).status(), 200);
+    const someoneElse = await browser.newPage();
+    await someoneElse.goto(base);
+    const otherCsrf = await login(someoneElse, otherCitizen);
+    assert.equal((await someoneElse.request.post(base + '/api/reports/lookup', {
+      headers: { Origin: base, 'X-CitySense-CSRF': otherCsrf }, data: lookup,
+    })).status(), 404);
+    assert.equal((await staff.citizen.page.request.get(base + eventPath, { headers: { 'X-Demo-Role': 'operator' } })).status(), 403);
     assert.equal((await read('admin', eventPath)).status(), 403);
     assert.equal((await read('reviewer', '/api/reports')).status(), 403);
     let event = await read('operator', eventPath).then(result => result.json());
@@ -225,7 +245,7 @@ async function main() {
       }
     }
     await staff.operator.page.locator('#staff-account').click();
-    await staff.operator.page.getByRole('button', { name: '工作人员登录' }).waitFor();
+    await staff.operator.page.getByRole('button', { name: '账号登录' }).waitFor();
     assert.equal((await read('operator', eventPath)).status(), 401);
 
     mobileContext = await chromium.launchPersistentContext(mkdtempSync(path.join(tmpdir(), 'citysense-pwa-')), {
